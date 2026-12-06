@@ -23,7 +23,7 @@
 - **Pilih resolusi `9:16` atau `16:9`**: mendukung mode vertikal HP (`1080x1920`) dan horizontal desktop (`1920x1080`), yang diterapkan ke `basic.ini` OBS maupun `SetVideoSettings` WebSocket.
 - **Login & bahasa tersimpan**: meminta pilihan bahasa (`Indonesia` / `English`) dan login Chrome pertama kali saja, lalu menyimpannya untuk pemakaian berikutnya.
 - **Auto Go LIVE & Auto End LIVE**: memantau status streaming OBS setiap 0,25 detik untuk mengisi judul/topik/game lalu menekan Go LIVE saat OBS aktif, serta menekan End LIVE saat OBS klik *Stop Streaming*.
-- **100% aman dan berjalan lokal**: seluruh cache, cookies sesi Chrome, pengaturan live, maupun stream key disimpan dan diproses sepenuhnya secara lokal di komputer Anda. Koneksi keluar hanya mengarah langsung ke halaman resmi `livecenter.tiktok.com` lewat browser Chrome milik Anda dan ke OBS Studio lokal (`127.0.0.1:4455`), tanpa pelacakan atau pengiriman data ke server pihak ketiga mana pun.
+- **100% aman dan berjalan lokal**: seluruh cache, cookies sesi Chrome, pengaturan live, maupun stream key disimpan dan diproses sepenuhnya secara lokal di komputer kamu. Koneksi keluar hanya mengarah langsung ke halaman resmi `livecenter.tiktok.com` lewat browser Chrome milik kamu dan ke OBS Studio lokal (`127.0.0.1:4455`), tanpa pelacakan atau pengiriman data ke server pihak ketiga mana pun.
 
 ### Kebutuhan Sistem
 
@@ -54,7 +54,7 @@
    ```
 2. Pada pembukaan pertama, pilih bahasa (`[1] Bahasa Indonesia` atau `[2] English`). Pengaturan tersimpan otomatis sehingga tidak ditanyakan ulang di buka berikutnya.
 3. Pilih `[1]` di Menu Utama jika ingin mengubah **Judul/Tagar**, **Topik**, **Game**, atau **Resolusi (`9:16` / `16:9`)**.
-4. Pilih `[2]` (atau tekan `Enter`) untuk mulai mengambil Stream Key. Jika belum login ke TikTok, jendela Chrome akan terbuka otomatis agar Anda bisa login satu kali, lalu proses langsung lanjut menyinkronkan ke OBS Studio.
+4. Pilih `[2]` (atau tekan `Enter`) untuk mulai mengambil Stream Key. Jika belum login ke TikTok, jendela Chrome akan terbuka otomatis agar kamu bisa login satu kali, lalu proses langsung lanjut menyinkronkan ke OBS Studio.
 5. Setelah status standby tampil, klik **Start Streaming** di OBS Studio. Saat selesai, cukup klik **Stop Streaming** di OBS agar siaran TikTok ikut berhenti otomatis.
 
 Opsi baris perintah tambahan:

@@ -124,7 +124,7 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "  1. A Google Chrome window will open to TikTok Live Center.",
     },
     "login_step_2": {
-        "id": "  2. Silakan login ke akun TikTok Anda (QR, Email, atau Google).",
+        "id": "  2. Silakan login ke akun TikTok kamu (QR, Email, atau Google).",
         "en": "  2. Log in to your TikTok account (QR, Email, or Google).",
     },
     "login_step_3_auto_a": {
