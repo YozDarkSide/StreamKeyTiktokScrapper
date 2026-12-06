@@ -6,7 +6,8 @@ Skrip CLI untuk mengambil Server URL dan Stream Key dari TikTok Live Producer la
 
 - `tiktok_stream_key_fetcher.py`: file utama (`--auto`, `--start`, atau `--login`).
 - `ambil_stream_key.bat`: shortcut CMD Windows dengan encoding UTF-8.
-- `tiktok_live_settings.json`: pengaturan bawaan judul, topik, dan game.
+- `tiktok_live_settings.json`: penyimpanan pilihan bahasa (`id` / `en`), judul, topik, dan game.
+- `src/i18n.py`: teks antarmuka CLI dalam Bahasa Indonesia dan English.
 - `src/config.py`: path folder, helper clipboard Windows, dan simpan/baca JSON pengaturan.
 - `src/obs_sync.py`: penulisan `service.json` pada profil OBS dan update langsung lewat OBS WebSocket v5 (`ws://127.0.0.1:4455`, termasuk `keyint=60`).
 - `src/tiktok_cdp.py`: kontrol Chrome via CDP untuk login pertama kali, menangkap kredensial stream, menekan Go LIVE saat OBS aktif, dan End LIVE saat OBS berhenti.
@@ -21,9 +22,10 @@ Skrip CLI untuk mengambil Server URL dan Stream Key dari TikTok Live Producer la
 ## Cara Pakai
 
 1. Jalankan `ambil_stream_key.bat` atau `python -B tiktok_stream_key_fetcher.py`.
-2. Pada pemakaian pertama (saat `.tiktok_session` belum login), pilih `[2]` / `Enter` atau `[3]` (`--login`). Jendela Chrome akan terbuka agar Anda bisa login ke TikTok lebih dulu.
-3. Pilih menu `[1]` untuk mengubah judul, topik, atau game sebelum live berjalan.
-4. Setelah status siap muncul, klik **Start Streaming** di OBS Studio. Skrip akan menekan Go LIVE di TikTok saat sinyal masuk dan mengakhiri siaran TikTok saat OBS berhenti.
+2. Saat baru pertama kali dibuka, pilih bahasa (`[1] Bahasa Indonesia` atau `[2] English`). Pilihan tersimpan otomatis sehingga tidak ditanyakan ulang di pemakaian berikutnya.
+3. Pada pemakaian pertama (saat `.tiktok_session` belum login), pilih `[2]` / `Enter` atau `[3]` (`--login`). Jendela Chrome akan terbuka agar Anda bisa login ke TikTok lebih dulu.
+4. Pilih menu `[1]` untuk mengubah judul, topik, atau game sebelum live berjalan.
+5. Setelah status siap muncul, klik **Start Streaming** di OBS Studio. Skrip akan menekan Go LIVE di TikTok saat sinyal masuk dan mengakhiri siaran TikTok saat OBS berhenti.
 
 ## Keamanan Data
 

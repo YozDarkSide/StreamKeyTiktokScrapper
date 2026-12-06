@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any, Iterator
 
 from .config import OBS_APPDATA
+from .i18n import tr
 
 try:
     from websockets.sync.client import connect as ws_connect
@@ -25,11 +26,11 @@ def update_obs_service_files(
 ) -> tuple[bool, str]:
     """Tulis konfigurasi RTMP custom ke service.json di semua profil OBS."""
     if not server or not key or not str(key).strip():
-        return False, "Server atau Key kosong"
+        return False, tr("obs_empty_creds")
 
     profiles_dir = obs_appdata / "basic" / "profiles"
     if not profiles_dir.exists():
-        return False, "Folder profil OBS tidak ditemukan"
+        return False, tr("obs_profiles_missing")
 
     service_data = {
         "type": "rtmp_custom",
@@ -53,29 +54,29 @@ def update_obs_service_files(
             )
             updated_profiles.append(profile_dir.name)
     except Exception as exc:
-        return False, f"Gagal update service.json: {exc}"
+        return False, tr("obs_service_error", err=exc)
 
     if not updated_profiles:
-        return False, "Folder profil OBS kosong"
+        return False, tr("obs_profiles_empty")
 
-    return True, f"Tersimpan di profil OBS ({', '.join(updated_profiles)})"
+    return True, tr("obs_service_saved", profiles=", ".join(updated_profiles))
 
 
 @contextmanager
 def _obs_ws_session(port: int, timeout: float) -> Iterator[Any]:
     if not HAS_WEBSOCKETS or ws_connect is None:
-        raise RuntimeError("Module websockets belum tersedia.")
+        raise RuntimeError(tr("obs_websockets_missing"))
 
     uri = f"ws://127.0.0.1:{port}"
     with ws_connect(uri, open_timeout=timeout, close_timeout=timeout) as ws:
         hello = json.loads(ws.recv(timeout=timeout))
         if hello.get("op") != 0:
-            raise ValueError("Handshake WebSocket OBS tidak valid.")
+            raise ValueError(tr("obs_ws_invalid_handshake"))
 
         ws.send(json.dumps({"op": 1, "d": {"rpcVersion": 1}}))
         identified = json.loads(ws.recv(timeout=timeout))
         if identified.get("op") != 2:
-            raise ValueError("Gagal identifikasi ke OBS WebSocket.")
+            raise ValueError(tr("obs_ws_identify_failed"))
 
         yield ws
 
@@ -108,9 +109,9 @@ def update_obs_websocket(
 ) -> tuple[bool, str]:
     """Kirim stream server, stream key, dan keyint=60 ke OBS yang sedang terbuka."""
     if not server or not key or not str(key).strip():
-        return False, "Server atau Key kosong, tidak dikirim."
+        return False, tr("obs_empty_ws")
     if not HAS_WEBSOCKETS:
-        return False, "Module websockets belum tersedia."
+        return False, tr("obs_websockets_missing")
 
     try:
         with _obs_ws_session(port=port, timeout=1.5) as ws:
@@ -157,12 +158,12 @@ def update_obs_websocket(
 
             status = resp.get("requestStatus", {})
             if status.get("result"):
-                return True, "OBS Studio aktif: pengaturan stream langsung diperbarui."
-            return False, f"OBS menolak update: {status.get('comment', '')}"
+                return True, tr("obs_ws_updated")
+            return False, tr("obs_ws_rejected", comment=status.get("comment", ""))
     except ValueError as exc:
         return False, str(exc)
     except Exception as exc:
-        return False, f"OBS WebSocket offline: {exc}"
+        return False, tr("obs_ws_offline", err=exc)
 
 
 def check_obs_stream_active(port: int = 4455) -> bool | None:
@@ -191,11 +192,12 @@ def apply_to_obs(
 ) -> dict[str, Any]:
     """Terapkan server dan stream key ke file profil sekaligus WebSocket OBS."""
     if not server or not key:
+        empty = tr("empty_word")
         return {
             "file_ok": False,
-            "file_msg": "Kosong",
+            "file_msg": empty,
             "ws_ok": False,
-            "ws_msg": "Kosong",
+            "ws_msg": empty,
         }
 
     file_ok, file_msg = update_obs_service_files(server, key, obs_appdata=obs_appdata)

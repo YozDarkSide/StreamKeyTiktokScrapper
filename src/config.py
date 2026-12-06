@@ -10,6 +10,8 @@ import sys
 import warnings
 from pathlib import Path
 
+from .i18n import SUPPORTED_LANGUAGES, tr
+
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -25,6 +27,7 @@ CHROME_CANDIDATES = [
 ]
 
 DEFAULT_LIVE_SETTINGS: dict[str, str] = {
+    "language": "",
     "title": "Live Gaming Stream",
     "topic": "Gaming",
     "game": "Roblox",
@@ -126,17 +129,20 @@ def set_clipboard(text: str) -> bool:
 
 
 def load_live_settings(settings_file: Path = SETTINGS_FILE) -> dict[str, str]:
-    """Baca judul, topik, dan game siaran dari file JSON."""
+    """Baca bahasa, judul, topik, dan game siaran dari file JSON."""
     if not settings_file.exists():
         return dict(DEFAULT_LIVE_SETTINGS)
 
     try:
-        data = json.loads(settings_file.read_text(encoding="utf-8"))
+        data = json.loads(settings_file.read_text(encoding="utf-8-sig"))
         if not isinstance(data, dict):
             return dict(DEFAULT_LIVE_SETTINGS)
+        lang = str(data.get("language", "")).strip().lower()
         return {
-            key: str(data.get(key, default_val))
-            for key, default_val in DEFAULT_LIVE_SETTINGS.items()
+            "language": lang if lang in SUPPORTED_LANGUAGES else "",
+            "title": str(data.get("title", DEFAULT_LIVE_SETTINGS["title"])),
+            "topic": str(data.get("topic", DEFAULT_LIVE_SETTINGS["topic"])),
+            "game": str(data.get("game", DEFAULT_LIVE_SETTINGS["game"])),
         }
     except Exception:
         return dict(DEFAULT_LIVE_SETTINGS)
@@ -155,5 +161,5 @@ def save_live_settings(
         )
         return True
     except Exception as exc:
-        print(f"[!] Gagal menyimpan pengaturan: {exc}")
+        print(tr("save_settings_error", err=exc))
         return False
