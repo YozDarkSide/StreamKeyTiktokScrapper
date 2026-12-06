@@ -1,4 +1,4 @@
-"""Headless Chrome CDP automation for TikTok Live Center."""
+"""Otomatisasi TikTok Live Center lewat Chrome DevTools Protocol (CDP)."""
 
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ except ImportError:
 
 PRODUCER_URL = "https://livecenter.tiktok.com/producer"
 
+# Hook window.fetch sebelum halaman dimuat agar response create_info tertangkap.
 PORTRAIT_HOOK_JS = r"""
 (() => {
     if (window.__tiktok_portrait_hook_installed) return;
@@ -183,7 +184,7 @@ _TRIGGER_LEGACY_CREDENTIALS_JS = r"""
 
 
 class TikTokCDPEngine:
-    """Thin Chrome DevTools Protocol wrapper for headless TikTok Live automation."""
+    """Kontrol Chrome berbasis CDP untuk sesi login dan otomasi Live Producer."""
 
     def __init__(self) -> None:
         self.chrome_path = get_chrome_path()
@@ -197,7 +198,6 @@ class TikTokCDPEngine:
         return self._next_id
 
     def build_chrome_cmd(self, headless: bool = True, start_url: str = "about:blank") -> list[str]:
-        """Build the Google Chrome CLI command for headless or interactive CDP launch."""
         if not self.chrome_path:
             raise RuntimeError("Google Chrome tidak ditemukan di PC.")
 
@@ -216,7 +216,6 @@ class TikTokCDPEngine:
         return cmd
 
     def start_browser(self, headless: bool = True, start_url: str = "about:blank") -> None:
-        """Launch Chrome with persistent profile and connect via CDP."""
         if not self.chrome_path:
             raise RuntimeError("Google Chrome tidak ditemukan di PC.")
         if not HAS_WEBSOCKETS or ws_connect is None:
@@ -261,7 +260,6 @@ class TikTokCDPEngine:
         return req_id
 
     def dispatch_mouse_hover(self, x: float, y: float) -> None:
-        """Dispatch a real pointer move via CDP to open hover submenus."""
         try:
             self.send_cdp(
                 "Input.dispatchMouseEvent",
@@ -294,6 +292,7 @@ class TikTokCDPEngine:
         self.send_cdp("Page.navigate", {"url": url})
 
     def close(self, graceful: bool = False) -> None:
+        # Tutup lewat CDP agar SQLite cookies Chrome tersimpan rapi sebelum proses mati.
         if graceful and self.ws is not None and self.proc is not None and self.proc.poll() is None:
             try:
                 self.send_cdp("Browser.close")
@@ -322,7 +321,7 @@ class TikTokCDPEngine:
 
 
 def has_saved_tiktok_profile(profile_dir: Path = PROFILE_DIR) -> bool:
-    """Return True when the local Chrome profile already has persisted cookies."""
+    """Cek apakah folder profil Chrome lokal sudah punya file cookies."""
     default_dir = profile_dir / "Default"
     return any(
         (
@@ -336,9 +335,9 @@ def login_tiktok_interactive(
     auto_close_on_ready: bool = True,
     timeout_seconds: int = 300,
 ) -> bool:
-    """Open a visible Chrome window bound to PROFILE_DIR so the user can log in."""
+    """Buka jendela Chrome agar user bisa login TikTok ke folder .tiktok_session."""
     print("\n" + "=" * 72)
-    print("   🔐 LOGIN AKUN TIKTOK (.tiktok_session)")
+    print("  LOGIN AKUN TIKTOK (.tiktok_session)")
     print("=" * 72)
     print("  1. Jendela Google Chrome akan terbuka ke TikTok Live Center.")
     print("  2. Silakan login ke akun TikTok Anda (QR, Email, atau Google).")
@@ -355,7 +354,7 @@ def login_tiktok_interactive(
         cdp.start_browser(headless=False)
         cdp.navigate(PRODUCER_URL)
     except Exception as exc:
-        print(f"⚠️ Gagal membuka jendela Chrome untuk login: {exc}")
+        print(f"[!] Gagal membuka jendela Chrome untuk login: {exc}")
         cdp.close()
         return False
 
@@ -382,7 +381,7 @@ def login_tiktok_interactive(
                 if ready:
                     time.sleep(2.0)
                     cdp.close(graceful=True)
-                    print("[OK] Login TikTok terdeteksi! Melanjutkan proses...")
+                    print("[OK] Login TikTok terdeteksi. Melanjutkan pengambilan key...")
                     return True
 
             if has_msvcrt and msvcrt.kbhit():
@@ -393,13 +392,13 @@ def login_tiktok_interactive(
                     return True
                 if ch in (b"q", b"Q", b"\x1b"):
                     cdp.close(graceful=True)
-                    print("⚠️ Login dibatalkan oleh pengguna.")
+                    print("[!] Login dibatalkan oleh pengguna.")
                     return False
 
             time.sleep(1.0)
 
         cdp.close(graceful=True)
-        print("⚠️ Waktu tunggu login habis (5 menit).")
+        print("[!] Waktu tunggu login habis (5 menit).")
         return False
     finally:
         cdp.close(graceful=True)
@@ -409,7 +408,7 @@ def init_tiktok_live_session(
     settings: dict[str, str] | None = None,
     allow_interactive_login: bool = True,
 ) -> tuple[TikTokCDPEngine | None, str | None, str | None, str]:
-    """Open TikTok Producer, extract stream server & key, and keep CDP alive."""
+    """Buka TikTok Producer secara headless, ambil server/key RTMP, dan tahan sesi CDP."""
     active_settings = settings or load_live_settings()
     target_title = active_settings.get("title", DEFAULT_LIVE_SETTINGS["title"])
     target_game = active_settings.get("game", DEFAULT_LIVE_SETTINGS["game"])
@@ -451,7 +450,7 @@ def init_tiktok_live_session(
                 return None, None, None, "Login TikTok dibatalkan atau belum selesai."
             return None, None, None, "Sesi TikTok belum login atau sudah kadaluarsa."
 
-        print("[2/4] Menyiapkan Mode Live Otomatis & Info Siaran...")
+        print("[2/4] Menyiapkan opsi auto-end & info siaran...")
         cdp.evaluate_js(_ENABLE_AUTO_END_SWITCH_JS)
 
         print(f"[3/4] Mengambil Stream Key ({target_game} | {target_title})...")
@@ -621,7 +620,7 @@ def confirm_instant_live_on_tiktok(
     settings: dict[str, str] | None = None,
     max_wait: int = 45,
 ) -> bool:
-    """Fill LIVE metadata and press Go LIVE automatically once OBS signal arrives."""
+    """Isi judul/topik/game lalu tekan tombol Go LIVE otomatis saat OBS aktif."""
     active_settings = settings or load_live_settings()
     target_title = active_settings.get("title", DEFAULT_LIVE_SETTINGS["title"])
     target_topic = active_settings.get("topic", DEFAULT_LIVE_SETTINGS["topic"])
@@ -661,7 +660,7 @@ def confirm_instant_live_on_tiktok(
 
 
 def end_live_via_cdp(cdp: TikTokCDPEngine) -> None:
-    """End an active TikTok LIVE session via an open CDP browser session."""
+    """Akhiri siaran TikTok Live melalui sesi CDP yang sedang terbuka."""
     try:
         res = cdp.evaluate_js(
             """(() => {
@@ -705,15 +704,15 @@ def end_live_via_cdp(cdp: TikTokCDPEngine) -> None:
 
         time.sleep(1.5)
         if confirm_res == "ended" or res == "clicked_power":
-            print("[OK] Siaran live TikTok telah resmi diakhiri (End now berhasil).")
+            print("[OK] Siaran live TikTok resmi diakhiri.")
         else:
-            print("[INFO] Sinyal penghentian telah dikirim ke TikTok.")
+            print("[INFO] Sinyal penghentian sudah dikirim ke TikTok.")
     except Exception as exc:
-        print(f"[CATATAN] Penghentian live: {exc}")
+        print(f"[INFO] Penghentian live: {exc}")
 
 
 def end_live_on_tiktok() -> None:
-    """Fallback standalone routine to close an active TikTok LIVE stream."""
+    """Buka sesi CDP baru sebagai cadangan jika perlu mematikan live secara terpisah."""
     print("\n[INFO] Menghubungi TikTok Live Center untuk mematikan siaran live...")
     cdp = TikTokCDPEngine()
     try:

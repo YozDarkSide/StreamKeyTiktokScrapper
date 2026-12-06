@@ -1,4 +1,7 @@
-"""Entrypoint CLI untuk TikTok Live Stream Key & OBS Auto-Sync."""
+"""
+TikTok Live Stream Key & OBS Auto-Sync
+Dibuat oleh Alwi Mubrom (@YozDarkSide) - https://github.com/YozDarkSide
+"""
 
 import sys
 

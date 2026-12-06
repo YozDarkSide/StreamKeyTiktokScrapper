@@ -1,14 +1,14 @@
-"""Interactive CLI menu, live metadata editor, and OBS monitoring loop."""
+"""Antarmuka CLI, editor info live, dan loop pemantauan OBS."""
 
 from __future__ import annotations
 
 import argparse
 import json
-import sys
 import time
 from datetime import datetime
 from typing import Sequence
 
+from . import __author__
 from .config import (
     CACHE_FILE,
     POPULAR_GAMES,
@@ -32,20 +32,20 @@ from .tiktok_cdp import (
 def _prompt_edit_title(settings: dict[str, str]) -> None:
     print("\n" + "-" * 72)
     print(f"Judul / Tagar saat ini: {settings.get('title')}")
-    print("Ketik Deskripsi / Judul & Tagar baru Anda (Contoh: Mabar Seru Bareng Penonton #Roblox)")
-    print("(Tekan ENTER langsung tanpa mengetik jika tidak ingin mengubah)")
+    print("Ketik Deskripsi / Judul & Tagar baru (Contoh: Mabar Seru #Roblox)")
+    print("(Tekan ENTER langsung jika tidak ingin mengubah)")
     try:
         new_title = input(">> Judul baru: ").strip()
     except (KeyboardInterrupt, EOFError):
         return
 
     if not new_title:
-        print("⚠️ Tidak ada perubahan.")
+        print("[INFO] Tidak ada perubahan.")
         return
 
     settings["title"] = new_title
     save_live_settings(settings)
-    print(f'✅ Deskripsi/Judul berhasil diubah menjadi: "{new_title}"')
+    print(f'[OK] Deskripsi/Judul diubah menjadi: "{new_title}"')
 
 
 def _prompt_select_topic(settings: dict[str, str]) -> None:
@@ -64,7 +64,7 @@ def _prompt_select_topic(settings: dict[str, str]) -> None:
         return
 
     if not choice.isdigit():
-        print("⚠️ Pilihan tidak valid.")
+        print("[!] Pilihan tidak valid.")
         return
 
     idx = int(choice)
@@ -79,11 +79,11 @@ def _prompt_select_topic(settings: dict[str, str]) -> None:
             return
         settings["topic"] = custom_topic
     else:
-        print("⚠️ Pilihan tidak valid.")
+        print("[!] Pilihan tidak valid.")
         return
 
     save_live_settings(settings)
-    print(f'✅ Topik berhasil diubah menjadi: "{settings["topic"]}"')
+    print(f'[OK] Topik diubah menjadi: "{settings["topic"]}"')
 
 
 def _prompt_select_game(settings: dict[str, str]) -> None:
@@ -102,7 +102,7 @@ def _prompt_select_game(settings: dict[str, str]) -> None:
         return
 
     if not choice.isdigit():
-        print("⚠️ Pilihan tidak valid.")
+        print("[!] Pilihan tidak valid.")
         return
 
     idx = int(choice)
@@ -117,19 +117,19 @@ def _prompt_select_game(settings: dict[str, str]) -> None:
             return
         settings["game"] = custom_game
     else:
-        print("⚠️ Pilihan tidak valid.")
+        print("[!] Pilihan tidak valid.")
         return
 
     settings["topic"] = "Gaming"
     save_live_settings(settings)
-    print(f'✅ Game berhasil diubah menjadi: "{settings["game"]}" (Topik: Gaming)')
+    print(f'[OK] Game diubah menjadi: "{settings["game"]}" (Topik: Gaming)')
 
 
 def edit_info_menu(settings: dict[str, str]) -> None:
-    """Interactive submenu for editing stream title, topic, and game."""
+    """Menu interaktif untuk mengubah judul, topik, dan game siaran."""
     while True:
         print("\n" + "=" * 72)
-        print("   ✏️   MENU EDIT INFORMASI LIVE TIKTOK")
+        print("  MENU EDIT INFORMASI LIVE TIKTOK")
         print("=" * 72)
         print("  Info Siaran Saat Ini:")
         print(f"  [1] Deskripsi / Judul & Tagar : {settings.get('title')}")
@@ -157,12 +157,11 @@ def edit_info_menu(settings: dict[str, str]) -> None:
             _prompt_select_game(settings)
         elif choice.lower() in ("4", "b", "q", ""):
             save_live_settings(settings)
-            print("💾 Pengaturan tersimpan. Kembali ke Menu Utama...")
+            print("[OK] Pengaturan tersimpan. Kembali ke Menu Utama...")
             break
 
 
 def _prompt_main_menu(settings: dict[str, str]) -> bool:
-    """Display main menu. Return True to start live sync, False to exit."""
     while True:
         session_status = (
             "Tersimpan (.tiktok_session)"
@@ -170,25 +169,25 @@ def _prompt_main_menu(settings: dict[str, str]) -> bool:
             else "Belum Login (Chrome akan terbuka otomatis saat Mulai Live)"
         )
         print("\n" + "=" * 72)
-        print("   🚀 TIKTOK TO OBS SYNC (FULL SCREEN 9:16 VERTICAL - AUTO SYNC)")
-        print("   Mode CLI Otomatis: Anti-Kedorong & Ramah RAM/CPU (0 MB)")
+        print("  TIKTOK TO OBS AUTO-SYNC (9:16 VERTICAL)")
+        print(f"  by {__author__}")
         print("=" * 72)
-        print("\n📋 INFORMASI SIARAN LIVE TIKTOK (TERSAVE):")
+        print("\nINFORMASI SIARAN LIVE (TERSAVE):")
         print("-" * 72)
-        print(f"  [1] Deskripsi / Judul & Tagar : {settings.get('title', '-')}")
-        print(f"  [2] Kategori Topik Siaran     : {settings.get('topic', '-')}")
-        print(f"  [3] Nama Game                 : {settings.get('game', '-')}")
-        print(f"  [*] Status Sesi Login         : {session_status}")
+        print(f"  Judul / Tagar      : {settings.get('title', '-')}")
+        print(f"  Topik Siaran       : {settings.get('topic', '-')}")
+        print(f"  Nama Game          : {settings.get('game', '-')}")
+        print(f"  Status Sesi Login  : {session_status}")
         print("-" * 72)
         print("PILIHAN MENU:")
-        print("  [1] ✏️  Edit Info Live (Ubah Deskripsi/Tagar, Topik, atau Game)")
-        print("  [2] 🚀 Mulai Live (Gunakan info di atas & langsung sinkron ke OBS)")
-        print("  [3] 🔐 Login / Ganti Akun TikTok (Buka jendela Chrome sesi lokal)")
-        print("  [Q] ❌ Keluar")
+        print("  [1] Edit Info Live (Judul/Tagar, Topik, atau Game)")
+        print("  [2] Mulai Live (Ambil Stream Key & sinkron ke OBS)")
+        print("  [3] Login / Ganti Akun TikTok (Buka Chrome sesi lokal)")
+        print("  [Q] Keluar")
         print("=" * 72)
 
         try:
-            choice = input(">> Masukkan pilihan [1/2/3] (Tekan ENTER untuk langsung Mulai Live): ").strip()
+            choice = input(">> Masukkan pilihan [1/2/3] (ENTER untuk langsung Mulai Live): ").strip()
         except (KeyboardInterrupt, EOFError):
             print("\nKeluar dari program.")
             return False
@@ -204,7 +203,7 @@ def _prompt_main_menu(settings: dict[str, str]) -> bool:
             print("\nKeluar dari program.")
             return False
         else:
-            print("⚠️ Pilihan tidak valid. Silakan ketik 1, 2, 3, atau tekan ENTER.")
+            print("[!] Pilihan tidak valid. Ketik 1, 2, 3, Q, atau tekan ENTER.")
 
 
 def _save_stream_cache(server_url: str, stream_key: str) -> None:
@@ -230,29 +229,23 @@ def _print_standby_dashboard(
     stream_key: str,
     obs_res: dict[str, object],
 ) -> None:
-    ws_status = "[TERHUBUNG REALTIME]" if obs_res.get("ws_ok") else "[TERSIMPAN DI FILE PROFIL OBS]"
+    ws_status = "TERHUBUNG REALTIME" if obs_res.get("ws_ok") else "TERSIMPAN DI FILE PROFIL OBS"
     print("\n" + "=" * 72)
-    print("   🔴 OBS STUDIO SIAP LIVE - MODE FULL SCREEN VERTICAL HP")
+    print("  OBS STUDIO SIAP LIVE (PORTRAIT 9:16)")
     print("=" * 72)
     print("  Akun TikTok  : Sesi Chrome (.tiktok_session)")
     print(f"  Judul / Tagar: {settings.get('title')}")
     print(f"  Topik / Game : {settings.get('topic')} - {settings.get('game')}")
     print(f"  Server RTMP  : {server_url}")
     print(f"  Stream Key   : {stream_key[:38]}... [TERPASANG DI OBS]")
-    print("  Format Mode  : FULL SCREEN 9:16 (PORTRAIT NATIVE - ANTI KEDORONG)")
-    print(f"  Status OBS   : {ws_status}")
-    print("  Keyframe OBS : 2.0 Detik (keyint=60) [TERKUNCI SEMPURNA]")
-    print("  Delay Siaran : 0 DETIK (INSTANT HANDSHAKE AKTIF)")
-    print("  Auto-End     : AKTIF (Live TikTok otomatis mati saat OBS 'Stop Streaming')")
+    print(f"  Status OBS   : [{ws_status}]")
+    print("  Keyframe OBS : 2 detik (keyint=60)")
+    print("  Auto-End     : AKTIF (TikTok ikut berhenti saat OBS Stop Streaming)")
     print("-" * 72)
-    print("  ✅ SEMUANYA SUDAH SIAP!")
-    print("  👉 Silakan buka OBS Studio dan langsung klik tombol [Start Streaming]!")
+    print("  Silakan buka OBS Studio lalu klik [Start Streaming].")
     print("=" * 72)
-    print("\n[SISTEM MONITORING REAL-TIME AKTIF]")
-    print("  Status: Menunggu Anda mengklik 'Start Streaming' di OBS Studio...")
-    print("  💡 KETIKA SELESAI: Cukup klik 'Stop Streaming' di OBS,")
-    print("     TikTok akan OTOMATIS dimatikan (tanpa perlu sentuh CMD ini).")
-    print("  💡 (Atau Anda juga bisa tekan [ENTER] / [Q] di jendela ini kapan saja).")
+    print("\n[MONITOR] Menunggu 'Start Streaming' di OBS Studio...")
+    print("  Saat selesai, klik 'Stop Streaming' di OBS (atau tekan tombol apa saja di sini).")
     print("-" * 72)
 
 
@@ -271,27 +264,27 @@ def _monitor_obs_and_live(cdp: TikTokCDPEngine, settings: dict[str, str]) -> Non
         is_active = check_obs_stream_active()
         if is_active is True and not has_streamed:
             has_streamed = True
-            print("\n🟢 [OBS AKTIF] Sinyal siaran OBS terdeteksi!")
-            print("   ⚡ Menunggu TikTok menerima sinyal & otomatis menekan Go LIVE...")
+            print("\n[OBS] Sinyal streaming OBS terdeteksi.")
+            print("[LIVE] Menunggu TikTok menerima sinyal dan menekan Go LIVE...")
 
             live_ok = confirm_instant_live_on_tiktok(cdp, settings, max_wait=45)
             if live_ok:
-                print("   🚀 [ON-AIR] Siaran TikTok Anda LANGSUNG AKTIF dengan info live Anda!")
+                print("[LIVE] Siaran TikTok aktif.")
             else:
                 print(
-                    "   ⚠️ [PERHATIAN] Sinyal OBS aktif, namun tombol Go LIVE belum "
-                    "terkonfirmasi otomatis (cek TikTok Producer)."
+                    "[!] Sinyal OBS aktif, tetapi Go LIVE belum terkonfirmasi otomatis "
+                    "(cek TikTok Producer)."
                 )
-            print("   👉 Saat selesai siaran, cukup klik 'Stop Streaming' di OBS.\n")
+            print("    Klik 'Stop Streaming' di OBS saat ingin selesai.\n")
 
         elif is_active is False and has_streamed:
-            print("\n🛑 [OBS BERHENTI] Tombol 'Stop Streaming' ditekan di OBS Studio!")
-            print("[TIKTOK] Otomatis mematikan siaran live di TikTok sekarang...")
+            print("\n[OBS] Stop Streaming terdeteksi di OBS Studio.")
+            print("[LIVE] Mematikan siaran di TikTok...")
             break
 
         if has_msvcrt and msvcrt.kbhit():
             msvcrt.getch()
-            print("\n⌨️  [CMD] Perintah penghentian manual diterima dari keyboard.")
+            print("\n[CMD] Penghentian manual diterima dari keyboard.")
             break
 
     end_live_via_cdp(cdp)
@@ -300,14 +293,14 @@ def _monitor_obs_and_live(cdp: TikTokCDPEngine, settings: dict[str, str]) -> Non
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="tiktok_stream_key_fetcher",
-        description="Ambil Server URL dan Stream Key TikTok Live lalu pasang otomatis ke OBS Studio.",
+        description="Ambil Server URL dan Stream Key TikTok Live lalu pasang ke OBS Studio.",
     )
     parser.add_argument(
         "--auto",
         "--start",
         action="store_true",
         dest="auto_start",
-        help="Lewati menu interaktif dan langsung ambil key lalu sinkron ke OBS.",
+        help="Lewati menu dan langsung ambil key lalu sinkron ke OBS.",
     )
     parser.add_argument(
         "--login",
@@ -329,19 +322,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     print("\n" + "=" * 72)
-    print("   MEMULAI LIVE TIKTOK DENGAN INFORMASI:")
-    print(f"   * Judul / Tagar : {settings.get('title')}")
-    print(f"   * Topik Siaran  : {settings.get('topic')}")
-    print(f"   * Game          : {settings.get('game')}")
+    print("  MEMULAI LIVE TIKTOK:")
+    print(f"  * Judul / Tagar : {settings.get('title')}")
+    print(f"  * Topik Siaran  : {settings.get('topic')}")
+    print(f"  * Game          : {settings.get('game')}")
     print("=" * 72)
 
     cdp, server_url, stream_key, msg = init_tiktok_live_session(settings)
     if not cdp or not server_url or not stream_key:
         print(f"\n[GAGAL] {msg}")
         print("-" * 72)
-        print("PERHATIAN: Stream Key TikTok bersifat sekali pakai (one-time session).")
-        print("Sistem tidak menggunakan cache lama agar live Anda tidak gagal.")
-        print("Silakan tutup jendela ini dan jalankan ulang program.")
+        print("Catatan: Stream Key TikTok bersifat sekali pakai (one-time session).")
+        print("Skrip tidak memakai cache lama supaya live tidak gagal.")
         print("-" * 72)
         try:
             input("\n>> Tekan [ENTER] untuk keluar...")
@@ -350,7 +342,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
 
     try:
-        print("\n[4/4] Memasang otomatis ke OBS Studio...")
+        print("\n[4/4] Memasang ke OBS Studio...")
         obs_res = apply_to_obs(server_url, stream_key)
         print(f"[OK] {obs_res['ws_msg'] if obs_res['ws_ok'] else obs_res['file_msg']}")
 
@@ -361,6 +353,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     finally:
         cdp.close()
 
-    print("\n[OK] Siaran selesai dengan sukses. Sampai jumpa di live berikutnya!")
+    print("\n[OK] Sesi siaran selesai.")
     time.sleep(3.0)
     return 0

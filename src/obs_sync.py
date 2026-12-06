@@ -1,4 +1,4 @@
-"""OBS Studio profile writer and OBS WebSocket v5 synchronization."""
+"""Sinkronisasi server RTMP dan stream key ke profil file serta WebSocket OBS v5."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ def update_obs_service_files(
     key: str,
     obs_appdata: Path = OBS_APPDATA,
 ) -> tuple[bool, str]:
-    """Write custom RTMP server URL and stream key to every OBS profile."""
+    """Tulis konfigurasi RTMP custom ke service.json di semua profil OBS."""
     if not server or not key or not str(key).strip():
         return False, "Server atau Key kosong"
 
@@ -58,12 +58,11 @@ def update_obs_service_files(
     if not updated_profiles:
         return False, "Folder profil OBS kosong"
 
-    return True, f"Tersimpan di file profil OBS ({', '.join(updated_profiles)})"
+    return True, f"Tersimpan di profil OBS ({', '.join(updated_profiles)})"
 
 
 @contextmanager
 def _obs_ws_session(port: int, timeout: float) -> Iterator[Any]:
-    """Open an authenticated OBS WebSocket v5 session (no password)."""
     if not HAS_WEBSOCKETS or ws_connect is None:
         raise RuntimeError("Module websockets belum tersedia.")
 
@@ -71,12 +70,12 @@ def _obs_ws_session(port: int, timeout: float) -> Iterator[Any]:
     with ws_connect(uri, open_timeout=timeout, close_timeout=timeout) as ws:
         hello = json.loads(ws.recv(timeout=timeout))
         if hello.get("op") != 0:
-            raise ValueError("Handshake WebSocket tidak valid.")
+            raise ValueError("Handshake WebSocket OBS tidak valid.")
 
         ws.send(json.dumps({"op": 1, "d": {"rpcVersion": 1}}))
         identified = json.loads(ws.recv(timeout=timeout))
         if identified.get("op") != 2:
-            raise ValueError("Gagal identifikasi ke OBS.")
+            raise ValueError("Gagal identifikasi ke OBS WebSocket.")
 
         yield ws
 
@@ -88,7 +87,6 @@ def _obs_ws_request(
     request_data: dict[str, Any] | None = None,
     timeout: float = 1.5,
 ) -> dict[str, Any]:
-    """Send a WebSocket v5 request and wait for its matching op=7 response."""
     payload: dict[str, Any] = {
         "requestType": request_type,
         "requestId": request_id,
@@ -108,7 +106,7 @@ def update_obs_websocket(
     key: str,
     port: int = 4455,
 ) -> tuple[bool, str]:
-    """Push updated stream service settings and keyframe interval to running OBS."""
+    """Kirim stream server, stream key, dan keyint=60 ke OBS yang sedang terbuka."""
     if not server or not key or not str(key).strip():
         return False, "Server atau Key kosong, tidak dikirim."
     if not HAS_WEBSOCKETS:
@@ -132,7 +130,7 @@ def update_obs_websocket(
                 timeout=1.5,
             )
 
-            # Optimasi Keyframe Interval x264 (2 detik / 60 frames)
+            # Set keyframe interval 2 detik (60 frame pada 30fps / umum untuk x264)
             for req_id, param_name, param_value in (
                 ("set_adv", "UseAdvanced", "true"),
                 ("set_keyint", "CustomSettings", "keyint=60"),
@@ -159,10 +157,7 @@ def update_obs_websocket(
 
             status = resp.get("requestStatus", {})
             if status.get("result"):
-                return (
-                    True,
-                    "OBS Studio Aktif: Pengaturan Stream langsung diperbarui Real-Time!",
-                )
+                return True, "OBS Studio aktif: pengaturan stream langsung diperbarui."
             return False, f"OBS menolak update: {status.get('comment', '')}"
     except ValueError as exc:
         return False, str(exc)
@@ -171,7 +166,7 @@ def update_obs_websocket(
 
 
 def check_obs_stream_active(port: int = 4455) -> bool | None:
-    """Return True if OBS is currently streaming, False if idle, None if unreachable."""
+    """Cek apakah OBS sedang streaming. Mengembalikan None bila WebSocket tidak aktif."""
     if not HAS_WEBSOCKETS:
         return None
 
@@ -194,7 +189,7 @@ def apply_to_obs(
     obs_appdata: Path = OBS_APPDATA,
     port: int = 4455,
 ) -> dict[str, Any]:
-    """Apply RTMP credentials both to OBS profile files and active WebSocket."""
+    """Terapkan server dan stream key ke file profil sekaligus WebSocket OBS."""
     if not server or not key:
         return {
             "file_ok": False,

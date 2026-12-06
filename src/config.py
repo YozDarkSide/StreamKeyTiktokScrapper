@@ -1,4 +1,4 @@
-"""Project paths, constants, system helpers, and live settings persistence."""
+"""Konfigurasi path, helper sistem Windows, dan penyimpanan setting live."""
 
 from __future__ import annotations
 
@@ -61,7 +61,7 @@ POPULAR_GAMES = [
 
 
 def configure_console_utf8() -> None:
-    """Force UTF-8 stdout/stderr encoding on Windows consoles."""
+    """Pastikan stdout/stderr di Windows memakai UTF-8."""
     if sys.platform != "win32":
         return
     for stream in (sys.stdout, sys.stderr):
@@ -72,7 +72,7 @@ def configure_console_utf8() -> None:
 
 
 def get_chrome_path() -> str | None:
-    """Return the first installed Google Chrome executable path, if any."""
+    """Cari lokasi executable Google Chrome yang terpasang."""
     for candidate in CHROME_CANDIDATES:
         if candidate.exists():
             return str(candidate)
@@ -80,7 +80,7 @@ def get_chrome_path() -> str | None:
 
 
 def find_free_port(start: int = 9222) -> int:
-    """Find an unused local TCP port for Chrome remote debugging."""
+    """Cari port TCP lokal yang kosong untuk debugging Chrome."""
     for port in range(start, start + 50):
         try:
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
@@ -93,7 +93,7 @@ def find_free_port(start: int = 9222) -> int:
 
 
 def set_clipboard(text: str) -> bool:
-    """Copy text to the Windows clipboard via PowerShell or clip fallback."""
+    """Salin teks ke clipboard Windows."""
     if not text:
         return False
 
@@ -126,7 +126,7 @@ def set_clipboard(text: str) -> bool:
 
 
 def load_live_settings(settings_file: Path = SETTINGS_FILE) -> dict[str, str]:
-    """Load TikTok live stream title, topic, and game from JSON."""
+    """Baca judul, topik, dan game siaran dari file JSON."""
     if not settings_file.exists():
         return dict(DEFAULT_LIVE_SETTINGS)
 
@@ -146,7 +146,7 @@ def save_live_settings(
     settings: dict[str, str],
     settings_file: Path = SETTINGS_FILE,
 ) -> bool:
-    """Persist TikTok live stream settings to JSON."""
+    """Simpan pengaturan live ke file JSON."""
     try:
         settings_file.parent.mkdir(parents=True, exist_ok=True)
         settings_file.write_text(
@@ -155,5 +155,5 @@ def save_live_settings(
         )
         return True
     except Exception as exc:
-        print(f"⚠️ Gagal menyimpan pengaturan: {exc}")
+        print(f"[!] Gagal menyimpan pengaturan: {exc}")
         return False
