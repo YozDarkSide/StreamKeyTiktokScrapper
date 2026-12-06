@@ -107,13 +107,16 @@ def clear_screen() -> None:
         sys.stdout.flush()
 
 
-def render_screen(lines: Sequence[str], animate: bool = True) -> None:
+def render_screen(lines: Sequence[str], animate: bool = True, pre_delay: float = 0.15) -> None:
     """Bersihkan layar lalu tampilkan baris teks dengan animasi ketik dari atas ke bawah."""
     clear_screen()
     if not animate or not sys.stdout.isatty():
         for line in lines:
             print(line)
         return
+
+    if pre_delay > 0:
+        time.sleep(pre_delay)
 
     for line in lines:
         if not line:
@@ -136,6 +139,14 @@ def render_screen(lines: Sequence[str], animate: bool = True) -> None:
             pos = target
         sys.stdout.write("\n")
         sys.stdout.flush()
+
+
+def show_notice(message: str, pause: float = 0.85) -> None:
+    """Tampilkan pesan status sebentar lalu beri jeda sebelum layar dibersihkan."""
+    if message:
+        print(f"\n{message}")
+    if sys.stdout.isatty() and pause > 0:
+        time.sleep(pause)
 
 
 def get_chrome_path() -> str | None:
