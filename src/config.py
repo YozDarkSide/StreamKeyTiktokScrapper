@@ -94,6 +94,17 @@ def configure_console_utf8() -> None:
             pass
 
 
+def clear_screen() -> None:
+    """Bersihkan layar terminal saat dijalankan di console interaktif."""
+    if not sys.stdout.isatty():
+        return
+    if sys.platform == "win32":
+        os.system("cls")
+    else:
+        sys.stdout.write("\033[2J\033[H")
+        sys.stdout.flush()
+
+
 def get_chrome_path() -> str | None:
     """Cari lokasi executable Google Chrome yang terpasang."""
     for candidate in CHROME_CANDIDATES:
@@ -148,13 +159,14 @@ def set_clipboard(text: str) -> bool:
         return False
 
 
-def load_live_settings(settings_file: Path = SETTINGS_FILE) -> dict[str, str]:
-    """Baca bahasa, judul, topik, dan game siaran dari file JSON."""
-    if not settings_file.exists():
+def load_live_settings(settings_file: Path | None = None) -> dict[str, str]:
+    """Baca bahasa, judul, topik, game, dan resolusi siaran dari file JSON."""
+    target_file = settings_file or SETTINGS_FILE
+    if not target_file.exists():
         return dict(DEFAULT_LIVE_SETTINGS)
 
     try:
-        data = json.loads(settings_file.read_text(encoding="utf-8-sig"))
+        data = json.loads(target_file.read_text(encoding="utf-8-sig"))
         if not isinstance(data, dict):
             return dict(DEFAULT_LIVE_SETTINGS)
         lang = str(data.get("language", "")).strip().lower()
@@ -171,13 +183,14 @@ def load_live_settings(settings_file: Path = SETTINGS_FILE) -> dict[str, str]:
 
 def save_live_settings(
     settings: dict[str, str],
-    settings_file: Path = SETTINGS_FILE,
+    settings_file: Path | None = None,
 ) -> bool:
     """Simpan pengaturan live ke file JSON."""
+    target_file = settings_file or SETTINGS_FILE
     try:
-        settings_file.parent.mkdir(parents=True, exist_ok=True)
-        settings_file.write_text(
-            json.dumps(settings, indent=2, ensure_ascii=False),
+        target_file.parent.mkdir(parents=True, exist_ok=True)
+        target_file.write_text(
+            json.dumps(settings, indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
         )
         return True

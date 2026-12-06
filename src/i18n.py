@@ -416,8 +416,8 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "MENU:",
     },
     "main_opt_1": {
-        "id": "  [1] Edit Info Live (Judul/Tagar, Topik, atau Game)",
-        "en": "  [1] Edit Live Info (Title/Hashtags, Topic, or Game)",
+        "id": "  [1] Edit Info Live (Judul/Tagar, Topik, Game, Resolusi)",
+        "en": "  [1] Edit Live Info (Title/Hashtags, Topic, Game, Resolution)",
     },
     "main_opt_2": {
         "id": "  [2] Mulai Live (Ambil Stream Key & sinkron ke OBS)",

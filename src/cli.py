@@ -15,6 +15,7 @@ from .config import (
     POPULAR_GAMES,
     SETTINGS_FILE,
     TOPIC_OPTIONS,
+    clear_screen,
     configure_console_utf8,
     get_resolution_spec,
     load_live_settings,
@@ -44,14 +45,18 @@ def prompt_initial_language(
         set_active_lang(saved_lang)
         return True
 
-    print("\n" + "=" * 72)
-    print(f"  {tr('lang_header', 'id')}")
-    print("=" * 72)
-    print(tr("lang_opt_1", "id"))
-    print(tr("lang_opt_2", "id"))
-    print("=" * 72)
-
+    flash_msg = ""
     while True:
+        clear_screen()
+        if flash_msg:
+            print(flash_msg)
+        print("=" * 72)
+        print(f"  {tr('lang_header', 'id')}")
+        print("=" * 72)
+        print(tr("lang_opt_1", "id"))
+        print(tr("lang_opt_2", "id"))
+        print("=" * 72)
+
         try:
             choice = input(tr("lang_prompt", "id")).strip()
         except (KeyboardInterrupt, EOFError):
@@ -67,52 +72,57 @@ def prompt_initial_language(
         if choice.lower() == "q":
             print(tr("exiting", "id"))
             return False
-        print(tr("lang_invalid", "id"))
+        flash_msg = tr("lang_invalid", "id")
 
     settings["language"] = selected
     set_active_lang(selected)
     save_live_settings(settings, settings_file=settings_file)
+    clear_screen()
     print(tr("lang_saved", selected))
     return True
 
 
-def _prompt_edit_title(settings: dict[str, str]) -> None:
-    print("\n" + "-" * 72)
+def _prompt_edit_title(settings: dict[str, str]) -> str:
+    clear_screen()
+    print("=" * 72)
+    print(tr("edit_menu_1").strip())
+    print("=" * 72)
     print(tr("edit_title_cur", title=settings.get("title")))
     print(tr("edit_title_hint"))
     print(tr("edit_title_keep"))
     try:
         new_title = input(tr("edit_title_input")).strip()
     except (KeyboardInterrupt, EOFError):
-        return
+        return ""
 
     if not new_title:
-        print(tr("edit_title_unchanged"))
-        return
+        return tr("edit_title_unchanged")
 
     settings["title"] = new_title
     save_live_settings(settings)
-    print(tr("edit_title_done", title=new_title))
+    return tr("edit_title_done", title=new_title)
 
 
-def _prompt_select_topic(settings: dict[str, str]) -> None:
-    print("\n" + "-" * 72)
+def _prompt_select_topic(settings: dict[str, str]) -> str:
+    clear_screen()
+    print("=" * 72)
     print(tr("edit_topic_header"))
+    print("=" * 72)
     current = settings.get("topic", "").lower()
     for idx, topic in enumerate(TOPIC_OPTIONS, 1):
         marker = tr("marker_active") if topic.lower() == current else ""
         print(f"  [{idx:2d}] {topic}{marker}")
     manual_idx = len(TOPIC_OPTIONS) + 1
     print(tr("edit_topic_manual", idx=manual_idx))
+    print("=" * 72)
 
     try:
         choice = input(tr("edit_topic_input", max_idx=manual_idx)).strip()
     except (KeyboardInterrupt, EOFError):
-        return
+        return ""
 
     if not choice.isdigit():
-        print(tr("invalid_choice"))
-        return
+        return tr("invalid_choice")
 
     idx = int(choice)
     if 1 <= idx <= len(TOPIC_OPTIONS):
@@ -121,36 +131,37 @@ def _prompt_select_topic(settings: dict[str, str]) -> None:
         try:
             custom_topic = input(tr("edit_topic_custom")).strip()
         except (KeyboardInterrupt, EOFError):
-            return
+            return ""
         if not custom_topic:
-            return
+            return tr("edit_title_unchanged")
         settings["topic"] = custom_topic
     else:
-        print(tr("invalid_choice"))
-        return
+        return tr("invalid_choice")
 
     save_live_settings(settings)
-    print(tr("edit_topic_done", topic=settings["topic"]))
+    return tr("edit_topic_done", topic=settings["topic"])
 
 
-def _prompt_select_game(settings: dict[str, str]) -> None:
-    print("\n" + "-" * 72)
+def _prompt_select_game(settings: dict[str, str]) -> str:
+    clear_screen()
+    print("=" * 72)
     print(tr("edit_game_header"))
+    print("=" * 72)
     current = settings.get("game", "").lower()
     for idx, game in enumerate(POPULAR_GAMES, 1):
         marker = tr("marker_active") if game.lower() == current else ""
         print(f"  [{idx:2d}] {game}{marker}")
     manual_idx = len(POPULAR_GAMES) + 1
     print(tr("edit_game_manual", idx=manual_idx))
+    print("=" * 72)
 
     try:
         choice = input(tr("edit_game_input", max_idx=manual_idx)).strip()
     except (KeyboardInterrupt, EOFError):
-        return
+        return ""
 
     if not choice.isdigit():
-        print(tr("invalid_choice"))
-        return
+        return tr("invalid_choice")
 
     idx = int(choice)
     if 1 <= idx <= len(POPULAR_GAMES):
@@ -159,49 +170,56 @@ def _prompt_select_game(settings: dict[str, str]) -> None:
         try:
             custom_game = input(tr("edit_game_custom")).strip()
         except (KeyboardInterrupt, EOFError):
-            return
+            return ""
         if not custom_game:
-            return
+            return tr("edit_title_unchanged")
         settings["game"] = custom_game
     else:
-        print(tr("invalid_choice"))
-        return
+        return tr("invalid_choice")
 
     settings["topic"] = "Gaming"
     save_live_settings(settings)
-    print(tr("edit_game_done", game=settings["game"]))
+    return tr("edit_game_done", game=settings["game"])
 
 
-def _prompt_select_resolution(settings: dict[str, str]) -> None:
+def _prompt_select_resolution(settings: dict[str, str]) -> str:
+    clear_screen()
     current = normalize_resolution(settings.get("resolution"))
-    print("\n" + "-" * 72)
+    print("=" * 72)
     print(tr("edit_res_header"))
+    print("=" * 72)
     print(tr("edit_res_opt_1", marker=tr("marker_active") if current == "9:16" else ""))
     print(tr("edit_res_opt_2", marker=tr("marker_active") if current == "16:9" else ""))
+    print("=" * 72)
 
     try:
         choice = input(tr("edit_res_input")).strip()
     except (KeyboardInterrupt, EOFError):
-        return
+        return ""
 
     if choice == "1":
         settings["resolution"] = "9:16"
     elif choice == "2":
         settings["resolution"] = "16:9"
     else:
-        print(tr("invalid_choice"))
-        return
+        return tr("invalid_choice")
 
     save_live_settings(settings)
     _, _, label = get_resolution_spec(settings["resolution"])
-    print(tr("edit_res_done", label=label))
+    return tr("edit_res_done", label=label)
 
 
-def edit_info_menu(settings: dict[str, str]) -> None:
+def edit_info_menu(settings: dict[str, str]) -> str:
     """Menu interaktif untuk mengubah judul, topik, game, dan resolusi siaran."""
+    flash_msg = ""
     while True:
+        clear_screen()
+        if flash_msg:
+            print(flash_msg)
+            flash_msg = ""
+
         _, _, res_label = get_resolution_spec(settings.get("resolution"))
-        print("\n" + "=" * 72)
+        print("=" * 72)
         print(tr("edit_menu_title"))
         print("=" * 72)
         print(tr("edit_menu_cur"))
@@ -222,29 +240,36 @@ def edit_info_menu(settings: dict[str, str]) -> None:
         try:
             choice = input(tr("edit_menu_prompt")).strip()
         except (KeyboardInterrupt, EOFError):
-            break
+            return ""
 
         if choice == "1":
-            _prompt_edit_title(settings)
+            flash_msg = _prompt_edit_title(settings)
         elif choice == "2":
-            _prompt_select_topic(settings)
+            flash_msg = _prompt_select_topic(settings)
         elif choice == "3":
-            _prompt_select_game(settings)
+            flash_msg = _prompt_select_game(settings)
         elif choice == "4":
-            _prompt_select_resolution(settings)
+            flash_msg = _prompt_select_resolution(settings)
         elif choice.lower() in ("5", "b", "q", ""):
             save_live_settings(settings)
-            print(tr("edit_menu_saved"))
-            break
+            return tr("edit_menu_saved")
+        else:
+            flash_msg = tr("invalid_choice")
 
 
-def _prompt_main_menu(settings: dict[str, str]) -> bool:
+def _prompt_main_menu(settings: dict[str, str], initial_msg: str = "") -> bool:
+    flash_msg = initial_msg
     while True:
+        clear_screen()
+        if flash_msg:
+            print(flash_msg)
+            flash_msg = ""
+
         session_status = (
             tr("session_saved") if has_saved_tiktok_profile() else tr("session_unlogged")
         )
         _, _, res_label = get_resolution_spec(settings.get("resolution"))
-        print("\n" + "=" * 72)
+        print("=" * 72)
         print("  TIKTOK TO OBS AUTO-SYNC (9:16 & 16:9)")
         print(f"  by {__author__}")
         print("=" * 72)
@@ -270,17 +295,19 @@ def _prompt_main_menu(settings: dict[str, str]) -> bool:
             return False
 
         if choice == "1":
-            edit_info_menu(settings)
+            flash_msg = edit_info_menu(settings)
             settings.update(load_live_settings())
         elif choice in ("2", ""):
+            clear_screen()
             return True
         elif choice == "3":
-            login_tiktok_interactive(auto_close_on_ready=False)
+            login_ok = login_tiktok_interactive(auto_close_on_ready=False)
+            flash_msg = tr("login_saved") if login_ok else ""
         elif choice.lower() == "q":
             print(tr("exiting"))
             return False
         else:
-            print(tr("main_invalid"))
+            flash_msg = tr("main_invalid")
 
 
 def _save_stream_cache(server_url: str, stream_key: str) -> None:
@@ -316,7 +343,8 @@ def _print_standby_dashboard(
     else:
         res_status = tr("dash_res_manual")
 
-    print("\n" + "=" * 72)
+    clear_screen()
+    print("=" * 72)
     print(tr("dash_title", label=res_label.upper()))
     print("=" * 72)
     print(tr("dash_account"))
@@ -411,13 +439,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.resolution:
         settings["resolution"] = normalize_resolution(args.resolution)
 
+    had_lang = settings.get("language") in SUPPORTED_LANGUAGES
     if not args.auto_start and not prompt_initial_language(settings):
         return 0
 
     if args.login:
         return 0 if login_tiktok_interactive(auto_close_on_ready=False) else 1
 
-    if not args.auto_start and not _prompt_main_menu(settings):
+    initial_msg = "" if had_lang or args.auto_start else tr("lang_saved")
+    if not args.auto_start and not _prompt_main_menu(settings, initial_msg=initial_msg):
         return 0
 
     _, _, res_label = get_resolution_spec(settings.get("resolution"))

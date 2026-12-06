@@ -12,6 +12,7 @@ from typing import Any
 from .config import (
     DEFAULT_LIVE_SETTINGS,
     PROFILE_DIR,
+    clear_screen,
     find_free_port,
     get_chrome_path,
     load_live_settings,
@@ -337,7 +338,8 @@ def login_tiktok_interactive(
     timeout_seconds: int = 300,
 ) -> bool:
     """Buka jendela Chrome agar user bisa login TikTok ke folder .tiktok_session."""
-    print("\n" + "=" * 72)
+    clear_screen()
+    print("=" * 72)
     print(tr("login_header"))
     print("=" * 72)
     print(tr("login_step_1"))
