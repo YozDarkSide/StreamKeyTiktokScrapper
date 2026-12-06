@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="StreamKeyTiktokScrapper animated banner">
+  <defs>
+    <linearGradient id="bgDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#080B12"/>
+      <stop offset="55%" stop-color="#0D1322"/>
+      <stop offset="100%" stop-color="#090F1A"/>
+    </linearGradient>
+    <radialGradient id="glowCyan" cx="30%" cy="55%" r="48%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#080B12" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRose" cx="72%" cy="48%" r="44%">
+      <stop offset="0%" stop-color="#FB7185" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#080B12" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="streamLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0"/>
+      <stop offset="35%" stop-color="#22D3EE" stop-opacity="0.75"/>
+      <stop offset="70%" stop-color="#FB7185" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#FB7185" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="frameClip">
+      <rect width="1200" height="340" rx="16"/>
+    </clipPath>
+  </defs>
+
+  <style>
+    .badge-txt {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      fill: #22D3EE;
+    }
+    .hero-title {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 54px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      fill: #F8FAFC;
+    }
+    .hero-sub {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 19px;
+      font-weight: 400;
+      fill: #94A3B8;
+    }
+    .pill-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      fill: #E2E8F0;
+    }
+    .pulse-ring {
+      animation: pulse 2.4s ease-in-out infinite;
+      transform-origin: center;
+    }
+    .flow-wave {
+      stroke-dasharray: 18 12;
+      animation: dashMove 2.8s linear infinite;
+    }
+    .float-slow {
+      animation: drift 5.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+    @keyframes dashMove {
+      from { stroke-dashoffset: 60; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes drift {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+  </style>
+
+  <g clip-path="url(#frameClip)">
+    <rect width="1200" height="340" fill="url(#bgDark)"/>
+    <rect width="1200" height="340" fill="url(#glowCyan)"/>
+    <rect width="1200" height="340" fill="url(#glowRose)"/>
+
+    <!-- Subtle technical grid -->
+    <g stroke="#1E293B" stroke-width="1" opacity="0.35">
+      <line x1="0" y1="85" x2="1200" y2="85"/>
+      <line x1="0" y1="170" x2="1200" y2="170"/>
+      <line x1="0" y1="255" x2="1200" y2="255"/>
+      <line x1="240" y1="0" x2="240" y2="340"/>
+      <line x1="600" y1="0" x2="600" y2="340"/>
+      <line x1="960" y1="0" x2="960" y2="340"/>
+    </g>
+
+    <!-- Animated RTMP signal wave -->
+    <path d="M 40 278 Q 280 242 540 272 T 1160 256" fill="none" stroke="url(#streamLine)" stroke-width="2" class="flow-wave"/>
+    <path d="M 80 296 Q 360 322 650 288 T 1150 302" fill="none" stroke="#22D3EE" stroke-opacity="0.22" stroke-width="1.5"/>
+
+    <!-- Top label -->
+    <g transform="translate(72, 62)">
+      <rect x="0" y="0" width="290" height="28" rx="14" fill="#0F172A" stroke="#22D3EE" stroke-opacity="0.45"/>
+      <circle cx="18" cy="14" r="4.5" fill="#FB7185" class="pulse-ring"/>
+      <text x="32" y="18" class="badge-txt">TIKTOK LIVE + OBS SYNC</text>
+    </g>
+
+    <!-- Title & subtitle -->
+    <text x="72" y="152" class="hero-title">StreamKeyTiktokScrapper</text>
+    <text x="72" y="192" class="hero-sub">Ambil Server URL &amp; Stream Key TikTok otomatis, pasang ke OBS, dan sinkron 9:16 / 16:9.</text>
+
+    <!-- Bottom mode pills -->
+    <g transform="translate(72, 224)" class="float-slow">
+      <rect x="0" y="0" width="166" height="34" rx="8" fill="#111827" stroke="#334155"/>
+      <text x="16" y="22" class="pill-mono">Chrome CDP Auto</text>
+
+      <rect x="180" y="0" width="174" height="34" rx="8" fill="#111827" stroke="#334155"/>
+      <text x="196" y="22" class="pill-mono">OBS WebSocket v5</text>
+
+      <rect x="368" y="0" width="142" height="34" rx="8" fill="#111827" stroke="#334155"/>
+      <text x="384" y="22" class="pill-mono">9:16 &amp; 16:9</text>
+
+      <rect x="524" y="0" width="136" height="34" rx="8" fill="#111827" stroke="#334155"/>
+      <text x="540" y="22" class="pill-mono">Auto Go/End</text>
+    </g>
+
+    <!-- Right-side compact status card -->
+    <g transform="translate(880, 66)">
+      <rect x="0" y="0" width="252" height="196" rx="12" fill="#0B1120" stroke="#1E293B" stroke-width="1.5"/>
+      <circle cx="20" cy="20" r="4.5" fill="#FB7185"/>
+      <circle cx="35" cy="20" r="4.5" fill="#FBBF24"/>
+      <circle cx="50" cy="20" r="4.5" fill="#34D399"/>
+      <line x1="0" y1="36" x2="252" y2="36" stroke="#1E293B"/>
+
+      <text x="18" y="64" class="pill-mono" fill="#22D3EE">&gt; fetch_stream_key</text>
+      <text x="18" y="92" class="pill-mono">[OK] RTMP + Key Ready</text>
+      <text x="18" y="118" class="pill-mono">[OK] OBS 9:16 / 16:9</text>
+      <text x="18" y="144" class="pill-mono">[LIVE] Auto Go LIVE</text>
+      <rect x="18" y="162" width="10" height="16" fill="#22D3EE" class="pulse-ring"/>
+    </g>
+
+    <rect x="0.75" y="0.75" width="1198.5" height="338.5" rx="16" fill="none" stroke="#1E293B" stroke-width="1.5"/>
+  </g>
+</svg>
