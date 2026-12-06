@@ -6,6 +6,7 @@ import json
 import subprocess
 import time
 import urllib.request
+from pathlib import Path
 from typing import Any
 
 from .config import (
@@ -80,12 +81,6 @@ PORTRAIT_HOOK_JS = r"""
 
 _POLL_CREDENTIALS_JS = r"""
 (() => {
-    const href = (window.location.href || '').toLowerCase();
-    const title = (document.title || '').toLowerCase();
-    if (href.includes('/login') || title.includes('log in') || title === 'login') {
-        return { loggedOut: true };
-    }
-
     if (window.__virtual_stream_creds && window.__virtual_stream_creds.server && window.__virtual_stream_creds.key) {
         return {
             ok: true,
@@ -100,7 +95,47 @@ _POLL_CREDENTIALS_JS = r"""
         return { ok: true, server: inputs[0].trim(), key: inputs[1].trim(), mode: 'legacy' };
     }
 
+    const hasProducerUi = Boolean(
+        document.querySelector('.goLiveButton-DXnv7G, .endLiveButton-s7x2IB, .credentialsButton-bHaDsd')
+    );
+    if (!hasProducerUi) {
+        const href = (window.location.href || '').toLowerCase();
+        const title = (document.title || '').toLowerCase();
+        const loginNode = document.querySelector(
+            '[data-e2e="top-login-button"], #header-login-button, a[href*="/login"], [data-e2e="login-modal"]'
+        );
+        if (
+            href.includes('/login') ||
+            title.includes('log in') ||
+            title === 'login' ||
+            title.includes('masuk') ||
+            title.includes('sign in') ||
+            loginNode
+        ) {
+            return { loggedOut: true };
+        }
+    }
+
     return { waiting: true };
+})()
+"""
+
+_CHECK_PRODUCER_READY_JS = r"""
+(() => {
+    const href = (window.location.href || '').toLowerCase();
+    if (!href.includes('livecenter.tiktok.com') || href.includes('/login')) {
+        return false;
+    }
+    if (window.__virtual_stream_creds && window.__virtual_stream_creds.server && window.__virtual_stream_creds.key) {
+        return true;
+    }
+    const inputs = Array.from(document.querySelectorAll('input.tt-live-input')).map(i => i.value);
+    if (inputs.length >= 2 && inputs[0] && inputs[1]) {
+        return true;
+    }
+    return Boolean(
+        document.querySelector('.goLiveButton-DXnv7G, .endLiveButton-s7x2IB, .credentialsButton-bHaDsd')
+    );
 })()
 """
 
@@ -161,26 +196,34 @@ class TikTokCDPEngine:
         self._next_id += 1
         return self._next_id
 
-    def start_browser(self) -> None:
-        """Launch headless Chrome with persistent profile and connect via CDP."""
+    def build_chrome_cmd(self, headless: bool = True, start_url: str = "about:blank") -> list[str]:
+        """Build the Google Chrome CLI command for headless or interactive CDP launch."""
+        if not self.chrome_path:
+            raise RuntimeError("Google Chrome tidak ditemukan di PC.")
+
+        cmd = [
+            self.chrome_path,
+            f"--remote-debugging-port={self.port}",
+            f"--user-data-dir={PROFILE_DIR}",
+            "--no-first-run",
+            "--no-default-browser-check",
+        ]
+        if headless:
+            cmd.extend(["--headless=new", "--disable-gpu", "--mute-audio", "--window-size=1920,1080"])
+        else:
+            cmd.append("--window-size=1280,860")
+        cmd.append(start_url)
+        return cmd
+
+    def start_browser(self, headless: bool = True, start_url: str = "about:blank") -> None:
+        """Launch Chrome with persistent profile and connect via CDP."""
         if not self.chrome_path:
             raise RuntimeError("Google Chrome tidak ditemukan di PC.")
         if not HAS_WEBSOCKETS or ws_connect is None:
             raise RuntimeError("Module websockets belum tersedia.")
 
         PROFILE_DIR.mkdir(parents=True, exist_ok=True)
-        cmd = [
-            self.chrome_path,
-            f"--remote-debugging-port={self.port}",
-            f"--user-data-dir={PROFILE_DIR}",
-            "--headless=new",
-            "--disable-gpu",
-            "--mute-audio",
-            "--no-first-run",
-            "--no-default-browser-check",
-            "--window-size=1920,1080",
-            "about:blank",
-        ]
+        cmd = self.build_chrome_cmd(headless=headless, start_url=start_url)
         self.proc = subprocess.Popen(
             cmd,
             stdout=subprocess.DEVNULL,
@@ -250,7 +293,14 @@ class TikTokCDPEngine:
     def navigate(self, url: str) -> None:
         self.send_cdp("Page.navigate", {"url": url})
 
-    def close(self) -> None:
+    def close(self, graceful: bool = False) -> None:
+        if graceful and self.ws is not None and self.proc is not None and self.proc.poll() is None:
+            try:
+                self.send_cdp("Browser.close")
+                self.proc.wait(timeout=5.0)
+            except Exception:
+                pass
+
         if self.ws is not None:
             try:
                 self.ws.close()
@@ -259,28 +309,119 @@ class TikTokCDPEngine:
             self.ws = None
 
         if self.proc is not None:
-            try:
-                self.proc.terminate()
-                self.proc.wait(timeout=2.0)
-            except Exception:
+            if self.proc.poll() is None:
                 try:
-                    self.proc.kill()
+                    self.proc.terminate()
+                    self.proc.wait(timeout=2.0)
                 except Exception:
-                    pass
+                    try:
+                        self.proc.kill()
+                    except Exception:
+                        pass
             self.proc = None
+
+
+def has_saved_tiktok_profile(profile_dir: Path = PROFILE_DIR) -> bool:
+    """Return True when the local Chrome profile already has persisted cookies."""
+    default_dir = profile_dir / "Default"
+    return any(
+        (
+            (default_dir / "Network" / "Cookies").exists(),
+            (default_dir / "Cookies").exists(),
+        )
+    )
+
+
+def login_tiktok_interactive(
+    auto_close_on_ready: bool = True,
+    timeout_seconds: int = 300,
+) -> bool:
+    """Open a visible Chrome window bound to PROFILE_DIR so the user can log in."""
+    print("\n" + "=" * 72)
+    print("   🔐 LOGIN AKUN TIKTOK (.tiktok_session)")
+    print("=" * 72)
+    print("  1. Jendela Google Chrome akan terbuka ke TikTok Live Center.")
+    print("  2. Silakan login ke akun TikTok Anda (QR, Email, atau Google).")
+    if auto_close_on_ready:
+        print("  3. Setelah masuk ke TikTok Live Producer, jendela akan tertutup")
+        print("     otomatis dalam beberapa detik (atau tutup Chrome / tekan ENTER).")
+    else:
+        print("  3. Setelah selesai login atau ganti akun, tutup jendela Chrome")
+        print("     (atau tekan ENTER di sini) untuk menyimpan sesi.")
+    print("=" * 72)
+
+    cdp = TikTokCDPEngine()
+    try:
+        cdp.start_browser(headless=False)
+        cdp.navigate(PRODUCER_URL)
+    except Exception as exc:
+        print(f"⚠️ Gagal membuka jendela Chrome untuk login: {exc}")
+        cdp.close()
+        return False
+
+    try:
+        import msvcrt
+
+        has_msvcrt = True
+    except ImportError:
+        has_msvcrt = False
+
+    deadline = time.time() + timeout_seconds
+    try:
+        while time.time() < deadline:
+            if cdp.proc is not None and cdp.proc.poll() is not None:
+                time.sleep(0.5)
+                print("[OK] Jendela Chrome ditutup. Sesi login tersimpan.")
+                return True
+
+            if auto_close_on_ready:
+                try:
+                    ready = bool(cdp.evaluate_js(_CHECK_PRODUCER_READY_JS))
+                except Exception:
+                    ready = False
+                if ready:
+                    time.sleep(2.0)
+                    cdp.close(graceful=True)
+                    print("[OK] Login TikTok terdeteksi! Melanjutkan proses...")
+                    return True
+
+            if has_msvcrt and msvcrt.kbhit():
+                ch = msvcrt.getch()
+                if ch in (b"\r", b"\n"):
+                    cdp.close(graceful=True)
+                    print("[OK] Sesi Chrome disimpan.")
+                    return True
+                if ch in (b"q", b"Q", b"\x1b"):
+                    cdp.close(graceful=True)
+                    print("⚠️ Login dibatalkan oleh pengguna.")
+                    return False
+
+            time.sleep(1.0)
+
+        cdp.close(graceful=True)
+        print("⚠️ Waktu tunggu login habis (5 menit).")
+        return False
+    finally:
+        cdp.close(graceful=True)
 
 
 def init_tiktok_live_session(
     settings: dict[str, str] | None = None,
+    allow_interactive_login: bool = True,
 ) -> tuple[TikTokCDPEngine | None, str | None, str | None, str]:
     """Open TikTok Producer, extract stream server & key, and keep CDP alive."""
     active_settings = settings or load_live_settings()
     target_title = active_settings.get("title", DEFAULT_LIVE_SETTINGS["title"])
     target_game = active_settings.get("game", DEFAULT_LIVE_SETTINGS["game"])
 
+    if allow_interactive_login and not has_saved_tiktok_profile():
+        print("[INFO] Belum ada sesi login TikTok tersimpan. Membuka Chrome untuk login pertama kali...")
+        if not login_tiktok_interactive(auto_close_on_ready=True):
+            return None, None, None, "Login TikTok dibatalkan atau belum selesai."
+
     cdp = TikTokCDPEngine()
     try:
-        cdp.start_browser()
+        cdp.start_browser(headless=True)
         cdp.navigate(PRODUCER_URL)
 
         print("[1/4] Memuat TikTok Live Center...")
@@ -303,7 +444,12 @@ def init_tiktok_live_session(
 
         if is_logged_out:
             cdp.close()
-            return None, None, None, "Sesi TikTok login kadaluarsa. Silakan login ulang di Chrome."
+            if allow_interactive_login:
+                print("[INFO] Sesi TikTok belum login atau kadaluarsa. Membuka Chrome untuk login...")
+                if login_tiktok_interactive(auto_close_on_ready=True):
+                    return init_tiktok_live_session(active_settings, allow_interactive_login=False)
+                return None, None, None, "Login TikTok dibatalkan atau belum selesai."
+            return None, None, None, "Sesi TikTok belum login atau sudah kadaluarsa."
 
         print("[2/4] Menyiapkan Mode Live Otomatis & Info Siaran...")
         cdp.evaluate_js(_ENABLE_AUTO_END_SWITCH_JS)
@@ -321,6 +467,10 @@ def init_tiktok_live_session(
 
         if not server or not key:
             cdp.close()
+            if allow_interactive_login:
+                print("[INFO] Kredensial belum muncul (kemungkinan belum login). Membuka Chrome untuk login...")
+                if login_tiktok_interactive(auto_close_on_ready=True):
+                    return init_tiktok_live_session(active_settings, allow_interactive_login=False)
             return (
                 None,
                 None,

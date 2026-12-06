@@ -23,7 +23,9 @@ from .tiktok_cdp import (
     TikTokCDPEngine,
     confirm_instant_live_on_tiktok,
     end_live_via_cdp,
+    has_saved_tiktok_profile,
     init_tiktok_live_session,
+    login_tiktok_interactive,
 )
 
 
@@ -162,6 +164,11 @@ def edit_info_menu(settings: dict[str, str]) -> None:
 def _prompt_main_menu(settings: dict[str, str]) -> bool:
     """Display main menu. Return True to start live sync, False to exit."""
     while True:
+        session_status = (
+            "Tersimpan (.tiktok_session)"
+            if has_saved_tiktok_profile()
+            else "Belum Login (Chrome akan terbuka otomatis saat Mulai Live)"
+        )
         print("\n" + "=" * 72)
         print("   🚀 TIKTOK TO OBS SYNC (FULL SCREEN 9:16 VERTICAL - AUTO SYNC)")
         print("   Mode CLI Otomatis: Anti-Kedorong & Ramah RAM/CPU (0 MB)")
@@ -171,15 +178,17 @@ def _prompt_main_menu(settings: dict[str, str]) -> bool:
         print(f"  [1] Deskripsi / Judul & Tagar : {settings.get('title', '-')}")
         print(f"  [2] Kategori Topik Siaran     : {settings.get('topic', '-')}")
         print(f"  [3] Nama Game                 : {settings.get('game', '-')}")
+        print(f"  [*] Status Sesi Login         : {session_status}")
         print("-" * 72)
         print("PILIHAN MENU:")
         print("  [1] ✏️  Edit Info Live (Ubah Deskripsi/Tagar, Topik, atau Game)")
         print("  [2] 🚀 Mulai Live (Gunakan info di atas & langsung sinkron ke OBS)")
+        print("  [3] 🔐 Login / Ganti Akun TikTok (Buka jendela Chrome sesi lokal)")
         print("  [Q] ❌ Keluar")
         print("=" * 72)
 
         try:
-            choice = input(">> Masukkan pilihan [1/2] (Tekan ENTER untuk langsung Mulai Live): ").strip()
+            choice = input(">> Masukkan pilihan [1/2/3] (Tekan ENTER untuk langsung Mulai Live): ").strip()
         except (KeyboardInterrupt, EOFError):
             print("\nKeluar dari program.")
             return False
@@ -189,11 +198,13 @@ def _prompt_main_menu(settings: dict[str, str]) -> bool:
             settings.update(load_live_settings())
         elif choice in ("2", ""):
             return True
+        elif choice == "3":
+            login_tiktok_interactive(auto_close_on_ready=False)
         elif choice.lower() == "q":
             print("\nKeluar dari program.")
             return False
         else:
-            print("⚠️ Pilihan tidak valid. Silakan ketik 1, 2, atau tekan ENTER.")
+            print("⚠️ Pilihan tidak valid. Silakan ketik 1, 2, 3, atau tekan ENTER.")
 
 
 def _save_stream_cache(server_url: str, stream_key: str) -> None:
@@ -298,6 +309,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         dest="auto_start",
         help="Lewati menu interaktif dan langsung ambil key lalu sinkron ke OBS.",
     )
+    parser.add_argument(
+        "--login",
+        action="store_true",
+        help="Buka jendela Chrome sesi lokal untuk login atau ganti akun TikTok.",
+    )
     return parser.parse_args(argv)
 
 
@@ -305,6 +321,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     configure_console_utf8()
     args = parse_args(argv)
     settings = load_live_settings()
+
+    if args.login:
+        return 0 if login_tiktok_interactive(auto_close_on_ready=False) else 1
 
     if not args.auto_start and not _prompt_main_menu(settings):
         return 0

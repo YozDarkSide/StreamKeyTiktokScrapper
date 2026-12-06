@@ -20,9 +20,9 @@ Alat CLI untuk mengambil Server URL dan Stream Key dari TikTok Live Producer sec
 
 ## Cara Pakai
 
-1. Pastikan folder sesi `.tiktok_session` sudah login ke akun TikTok Anda, atau salin dari instalasi sebelumnya bila diperlukan secara lokal.
-2. Jalankan `ambil_stream_key.bat` atau `python -B tiktok_stream_key_fetcher.py`.
-3. Pilih menu `[1]` untuk mengubah judul, topik, atau game, atau tekan `Enter` untuk langsung mengambil Stream Key.
+1. Jalankan `ambil_stream_key.bat` atau `python -B tiktok_stream_key_fetcher.py`.
+2. Pada pemakaian pertama (saat `.tiktok_session` belum ada), pilih **Mulai Live** (`2` / `Enter`) atau menu `[3]` (`--login`). Jendela Chrome akan terbuka otomatis supaya Anda bisa login ke TikTok terlebih dahulu.
+3. Pilih menu `[1]` untuk mengubah judul, topik, atau game sebelum live dimulai.
 4. Setelah status standby muncul, klik **Start Streaming** di OBS Studio. Skrip akan otomatis menekan Go LIVE di TikTok dan menyudahi siaran TikTok saat OBS berhenti.
 
 ## Catatan Keamanan
