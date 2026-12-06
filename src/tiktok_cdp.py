@@ -12,10 +12,10 @@ from typing import Any
 from .config import (
     DEFAULT_LIVE_SETTINGS,
     PROFILE_DIR,
-    clear_screen,
     find_free_port,
     get_chrome_path,
     load_live_settings,
+    render_screen,
 )
 from .i18n import tr
 
@@ -338,19 +338,19 @@ def login_tiktok_interactive(
     timeout_seconds: int = 300,
 ) -> bool:
     """Buka jendela Chrome agar user bisa login TikTok ke folder .tiktok_session."""
-    clear_screen()
-    print("=" * 72)
-    print(tr("login_header"))
-    print("=" * 72)
-    print(tr("login_step_1"))
-    print(tr("login_step_2"))
+    lines = [
+        "=" * 72,
+        tr("login_header"),
+        "=" * 72,
+        tr("login_step_1"),
+        tr("login_step_2"),
+    ]
     if auto_close_on_ready:
-        print(tr("login_step_3_auto_a"))
-        print(tr("login_step_3_auto_b"))
+        lines.extend([tr("login_step_3_auto_a"), tr("login_step_3_auto_b")])
     else:
-        print(tr("login_step_3_manual_a"))
-        print(tr("login_step_3_manual_b"))
-    print("=" * 72)
+        lines.extend([tr("login_step_3_manual_a"), tr("login_step_3_manual_b")])
+    lines.append("=" * 72)
+    render_screen(lines)
 
     cdp = TikTokCDPEngine()
     try:

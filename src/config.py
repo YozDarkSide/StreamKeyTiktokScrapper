@@ -7,8 +7,10 @@ import os
 import socket
 import subprocess
 import sys
+import time
 import warnings
 from pathlib import Path
+from typing import Sequence
 
 from .i18n import SUPPORTED_LANGUAGES, tr
 
@@ -102,6 +104,37 @@ def clear_screen() -> None:
         os.system("cls")
     else:
         sys.stdout.write("\033[2J\033[H")
+        sys.stdout.flush()
+
+
+def render_screen(lines: Sequence[str], animate: bool = True) -> None:
+    """Bersihkan layar lalu tampilkan baris teks dengan animasi ketik dari atas ke bawah."""
+    clear_screen()
+    if not animate or not sys.stdout.isatty():
+        for line in lines:
+            print(line)
+        return
+
+    for line in lines:
+        if not line:
+            print()
+            continue
+
+        stripped = line.strip()
+        is_border = len(stripped) >= 8 and set(stripped) <= {"=", "-"}
+        rate = 950.0 if is_border else 240.0
+        pos = 0
+        total = len(line)
+        started = time.perf_counter()
+
+        while pos < total:
+            time.sleep(0.01)
+            elapsed = time.perf_counter() - started
+            target = min(total, max(pos + 1, int(elapsed * rate)))
+            sys.stdout.write(line[pos:target])
+            sys.stdout.flush()
+            pos = target
+        sys.stdout.write("\n")
         sys.stdout.flush()
 
 

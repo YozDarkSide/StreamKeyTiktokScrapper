@@ -20,6 +20,7 @@ from .config import (
     get_resolution_spec,
     load_live_settings,
     normalize_resolution,
+    render_screen,
     save_live_settings,
     set_clipboard,
 )
@@ -47,15 +48,20 @@ def prompt_initial_language(
 
     flash_msg = ""
     while True:
-        clear_screen()
+        lines: list[str] = []
         if flash_msg:
-            print(flash_msg)
-        print("=" * 72)
-        print(f"  {tr('lang_header', 'id')}")
-        print("=" * 72)
-        print(tr("lang_opt_1", "id"))
-        print(tr("lang_opt_2", "id"))
-        print("=" * 72)
+            lines.append(flash_msg)
+        lines.extend(
+            [
+                "=" * 72,
+                f"  {tr('lang_header', 'id')}",
+                "=" * 72,
+                tr("lang_opt_1", "id"),
+                tr("lang_opt_2", "id"),
+                "=" * 72,
+            ]
+        )
+        render_screen(lines)
 
         try:
             choice = input(tr("lang_prompt", "id")).strip()
@@ -77,19 +83,20 @@ def prompt_initial_language(
     settings["language"] = selected
     set_active_lang(selected)
     save_live_settings(settings, settings_file=settings_file)
-    clear_screen()
-    print(tr("lang_saved", selected))
     return True
 
 
 def _prompt_edit_title(settings: dict[str, str]) -> str:
-    clear_screen()
-    print("=" * 72)
-    print(tr("edit_menu_1").strip())
-    print("=" * 72)
-    print(tr("edit_title_cur", title=settings.get("title")))
-    print(tr("edit_title_hint"))
-    print(tr("edit_title_keep"))
+    render_screen(
+        [
+            "=" * 72,
+            tr("edit_menu_1").strip(),
+            "=" * 72,
+            tr("edit_title_cur", title=settings.get("title")),
+            tr("edit_title_hint"),
+            tr("edit_title_keep"),
+        ]
+    )
     try:
         new_title = input(tr("edit_title_input")).strip()
     except (KeyboardInterrupt, EOFError):
@@ -104,17 +111,15 @@ def _prompt_edit_title(settings: dict[str, str]) -> str:
 
 
 def _prompt_select_topic(settings: dict[str, str]) -> str:
-    clear_screen()
-    print("=" * 72)
-    print(tr("edit_topic_header"))
-    print("=" * 72)
     current = settings.get("topic", "").lower()
+    manual_idx = len(TOPIC_OPTIONS) + 1
+    lines = ["=" * 72, tr("edit_topic_header"), "=" * 72]
     for idx, topic in enumerate(TOPIC_OPTIONS, 1):
         marker = tr("marker_active") if topic.lower() == current else ""
-        print(f"  [{idx:2d}] {topic}{marker}")
-    manual_idx = len(TOPIC_OPTIONS) + 1
-    print(tr("edit_topic_manual", idx=manual_idx))
-    print("=" * 72)
+        lines.append(f"  [{idx:2d}] {topic}{marker}")
+    lines.append(tr("edit_topic_manual", idx=manual_idx))
+    lines.append("=" * 72)
+    render_screen(lines)
 
     try:
         choice = input(tr("edit_topic_input", max_idx=manual_idx)).strip()
@@ -143,17 +148,15 @@ def _prompt_select_topic(settings: dict[str, str]) -> str:
 
 
 def _prompt_select_game(settings: dict[str, str]) -> str:
-    clear_screen()
-    print("=" * 72)
-    print(tr("edit_game_header"))
-    print("=" * 72)
     current = settings.get("game", "").lower()
+    manual_idx = len(POPULAR_GAMES) + 1
+    lines = ["=" * 72, tr("edit_game_header"), "=" * 72]
     for idx, game in enumerate(POPULAR_GAMES, 1):
         marker = tr("marker_active") if game.lower() == current else ""
-        print(f"  [{idx:2d}] {game}{marker}")
-    manual_idx = len(POPULAR_GAMES) + 1
-    print(tr("edit_game_manual", idx=manual_idx))
-    print("=" * 72)
+        lines.append(f"  [{idx:2d}] {game}{marker}")
+    lines.append(tr("edit_game_manual", idx=manual_idx))
+    lines.append("=" * 72)
+    render_screen(lines)
 
     try:
         choice = input(tr("edit_game_input", max_idx=manual_idx)).strip()
@@ -183,14 +186,17 @@ def _prompt_select_game(settings: dict[str, str]) -> str:
 
 
 def _prompt_select_resolution(settings: dict[str, str]) -> str:
-    clear_screen()
     current = normalize_resolution(settings.get("resolution"))
-    print("=" * 72)
-    print(tr("edit_res_header"))
-    print("=" * 72)
-    print(tr("edit_res_opt_1", marker=tr("marker_active") if current == "9:16" else ""))
-    print(tr("edit_res_opt_2", marker=tr("marker_active") if current == "16:9" else ""))
-    print("=" * 72)
+    render_screen(
+        [
+            "=" * 72,
+            tr("edit_res_header"),
+            "=" * 72,
+            tr("edit_res_opt_1", marker=tr("marker_active") if current == "9:16" else ""),
+            tr("edit_res_opt_2", marker=tr("marker_active") if current == "16:9" else ""),
+            "=" * 72,
+        ]
+    )
 
     try:
         choice = input(tr("edit_res_input")).strip()
@@ -213,29 +219,34 @@ def edit_info_menu(settings: dict[str, str]) -> str:
     """Menu interaktif untuk mengubah judul, topik, game, dan resolusi siaran."""
     flash_msg = ""
     while True:
-        clear_screen()
+        _, _, res_label = get_resolution_spec(settings.get("resolution"))
+        lines: list[str] = []
         if flash_msg:
-            print(flash_msg)
+            lines.append(flash_msg)
             flash_msg = ""
 
-        _, _, res_label = get_resolution_spec(settings.get("resolution"))
-        print("=" * 72)
-        print(tr("edit_menu_title"))
-        print("=" * 72)
-        print(tr("edit_menu_cur"))
-        print(tr("edit_menu_label_title", val=settings.get("title")))
-        print(tr("edit_menu_label_topic", val=settings.get("topic")))
-        print(tr("edit_menu_label_game", val=settings.get("game")))
-        print(tr("edit_menu_label_res", val=res_label))
-        print("-" * 72)
-        print(tr("edit_menu_actions"))
-        print(tr("edit_menu_1"))
-        print(tr("edit_menu_2"))
-        print(tr("edit_menu_3"))
-        print(tr("edit_menu_4"))
-        print(tr("edit_menu_5"))
-        print(tr("edit_menu_b"))
-        print("=" * 72)
+        lines.extend(
+            [
+                "=" * 72,
+                tr("edit_menu_title"),
+                "=" * 72,
+                tr("edit_menu_cur"),
+                tr("edit_menu_label_title", val=settings.get("title")),
+                tr("edit_menu_label_topic", val=settings.get("topic")),
+                tr("edit_menu_label_game", val=settings.get("game")),
+                tr("edit_menu_label_res", val=res_label),
+                "-" * 72,
+                tr("edit_menu_actions"),
+                tr("edit_menu_1"),
+                tr("edit_menu_2"),
+                tr("edit_menu_3"),
+                tr("edit_menu_4"),
+                tr("edit_menu_5"),
+                tr("edit_menu_b"),
+                "=" * 72,
+            ]
+        )
+        render_screen(lines)
 
         try:
             choice = input(tr("edit_menu_prompt")).strip()
@@ -260,33 +271,38 @@ def edit_info_menu(settings: dict[str, str]) -> str:
 def _prompt_main_menu(settings: dict[str, str], initial_msg: str = "") -> bool:
     flash_msg = initial_msg
     while True:
-        clear_screen()
-        if flash_msg:
-            print(flash_msg)
-            flash_msg = ""
-
         session_status = (
             tr("session_saved") if has_saved_tiktok_profile() else tr("session_unlogged")
         )
         _, _, res_label = get_resolution_spec(settings.get("resolution"))
-        print("=" * 72)
-        print("  TIKTOK TO OBS AUTO-SYNC (9:16 & 16:9)")
-        print(f"  by {__author__}")
-        print("=" * 72)
-        print(tr("main_info_header"))
-        print("-" * 72)
-        print(tr("main_label_title", val=settings.get("title", "-")))
-        print(tr("main_label_topic", val=settings.get("topic", "-")))
-        print(tr("main_label_game", val=settings.get("game", "-")))
-        print(tr("main_label_res", val=res_label))
-        print(tr("main_label_session", val=session_status))
-        print("-" * 72)
-        print(tr("main_menu_header"))
-        print(tr("main_opt_1"))
-        print(tr("main_opt_2"))
-        print(tr("main_opt_3"))
-        print(tr("main_opt_q"))
-        print("=" * 72)
+        lines: list[str] = []
+        if flash_msg:
+            lines.append(flash_msg)
+            flash_msg = ""
+
+        lines.extend(
+            [
+                "=" * 72,
+                "  TIKTOK TO OBS AUTO-SYNC (9:16 & 16:9)",
+                f"  by {__author__}",
+                "=" * 72,
+                tr("main_info_header").lstrip("\n"),
+                "-" * 72,
+                tr("main_label_title", val=settings.get("title", "-")),
+                tr("main_label_topic", val=settings.get("topic", "-")),
+                tr("main_label_game", val=settings.get("game", "-")),
+                tr("main_label_res", val=res_label),
+                tr("main_label_session", val=session_status),
+                "-" * 72,
+                tr("main_menu_header"),
+                tr("main_opt_1"),
+                tr("main_opt_2"),
+                tr("main_opt_3"),
+                tr("main_opt_q"),
+                "=" * 72,
+            ]
+        )
+        render_screen(lines)
 
         try:
             choice = input(tr("main_prompt")).strip()
@@ -343,25 +359,28 @@ def _print_standby_dashboard(
     else:
         res_status = tr("dash_res_manual")
 
-    clear_screen()
-    print("=" * 72)
-    print(tr("dash_title", label=res_label.upper()))
-    print("=" * 72)
-    print(tr("dash_account"))
-    print(tr("dash_info_title", val=settings.get("title")))
-    print(tr("dash_info_topic_game", topic=settings.get("topic"), game=settings.get("game")))
-    print(tr("dash_rtmp", val=server_url))
-    print(tr("dash_key_attached", val=stream_key[:38]))
-    print(tr("dash_obs_status", val=ws_status))
-    print(tr("dash_res_line", width=width, height=height, res=norm_res, status=res_status))
-    print(tr("dash_keyframe"))
-    print(tr("dash_auto_end"))
-    print("-" * 72)
-    print(tr("dash_cta"))
-    print("=" * 72)
-    print(tr("mon_waiting"))
-    print(tr("mon_stop_hint"))
-    print("-" * 72)
+    render_screen(
+        [
+            "=" * 72,
+            tr("dash_title", label=res_label.upper()),
+            "=" * 72,
+            tr("dash_account"),
+            tr("dash_info_title", val=settings.get("title")),
+            tr("dash_info_topic_game", topic=settings.get("topic"), game=settings.get("game")),
+            tr("dash_rtmp", val=server_url),
+            tr("dash_key_attached", val=stream_key[:38]),
+            tr("dash_obs_status", val=ws_status),
+            tr("dash_res_line", width=width, height=height, res=norm_res, status=res_status),
+            tr("dash_keyframe"),
+            tr("dash_auto_end"),
+            "-" * 72,
+            tr("dash_cta"),
+            "=" * 72,
+            tr("mon_waiting").lstrip("\n"),
+            tr("mon_stop_hint"),
+            "-" * 72,
+        ]
+    )
 
 
 def _monitor_obs_and_live(cdp: TikTokCDPEngine, settings: dict[str, str]) -> None:
@@ -451,13 +470,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     _, _, res_label = get_resolution_spec(settings.get("resolution"))
-    print("\n" + "=" * 72)
-    print(tr("starting_header"))
-    print(tr("starting_title", val=settings.get("title")))
-    print(tr("starting_topic", val=settings.get("topic")))
-    print(tr("starting_game", val=settings.get("game")))
-    print(tr("starting_res", val=res_label))
-    print("=" * 72)
+    render_screen(
+        [
+            "=" * 72,
+            tr("starting_header"),
+            tr("starting_title", val=settings.get("title")),
+            tr("starting_topic", val=settings.get("topic")),
+            tr("starting_game", val=settings.get("game")),
+            tr("starting_res", val=res_label),
+            "=" * 72,
+        ]
+    )
 
     cdp, server_url, stream_key, msg = init_tiktok_live_session(settings)
     if not cdp or not server_url or not stream_key:
