@@ -23,6 +23,7 @@
 - **Pilih resolusi `9:16` atau `16:9`**: mendukung mode vertikal HP (`1080x1920`) dan horizontal desktop (`1920x1080`), yang diterapkan ke `basic.ini` OBS maupun `SetVideoSettings` WebSocket.
 - **Login & bahasa tersimpan**: meminta pilihan bahasa (`Indonesia` / `English`) dan login Chrome pertama kali saja, lalu menyimpannya untuk pemakaian berikutnya.
 - **Auto Go LIVE & Auto End LIVE**: memantau status streaming OBS setiap 0,25 detik untuk mengisi judul/topik/game lalu menekan Go LIVE saat OBS aktif, serta menekan End LIVE saat OBS klik *Stop Streaming*.
+- **100% aman dan berjalan lokal**: seluruh cache, cookies sesi Chrome, pengaturan live, maupun stream key disimpan dan diproses sepenuhnya secara lokal di komputer Anda. Koneksi keluar hanya mengarah langsung ke halaman resmi `livecenter.tiktok.com` lewat browser Chrome milik Anda dan ke OBS Studio lokal (`127.0.0.1:4455`), tanpa pelacakan atau pengiriman data ke server pihak ketiga mana pun.
 
 ### Kebutuhan Sistem
 
@@ -84,6 +85,7 @@ Dibuat dan dirawat oleh **Alwi Mubrom** ([@YozDarkSide](https://github.com/YozDa
 - **Switchable `9:16` and `16:9` resolution**: supports Vertical Mobile (`1080x1920`) and Widescreen Desktop (`1920x1080`), updating OBS `basic.ini` and live `SetVideoSettings`.
 - **Saved first-run setup**: prompts once for UI language (`Bahasa Indonesia` or `English`) and opens Chrome automatically for your initial TikTok login.
 - **Hands-free Go LIVE & End LIVE**: watches OBS streaming status, fills title/topic/game and confirms Go LIVE once the encoder signal arrives, and ends the TikTok stream when OBS stops.
+- **100% safe and runs locally**: all cache, Chrome session cookies, stream settings, and stream keys stay stored and processed locally on your PC. Network traffic goes strictly to the official `livecenter.tiktok.com` page through your local Chrome browser and to your local OBS Studio (`127.0.0.1:4455`), with zero tracking or third-party servers.
 
 ### Requirements
 
