@@ -1,0 +1,19 @@
+# Sesi login Chrome, cookies, dan cache stream key lokal (jangan di-commit)
+.tiktok_session/
+tiktok_last_stream_key.json
+cookies.json
+*.cookies
+.env
+*.log
+
+# Cache Python & tool lokal
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# File sistem OS
+Thumbs.db
+.DS_Store
