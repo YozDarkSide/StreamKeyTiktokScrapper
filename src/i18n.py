@@ -83,6 +83,26 @@ MESSAGES: dict[str, dict[str, str]] = {
         "id": "OBS WebSocket offline: {err}",
         "en": "OBS WebSocket offline: {err}",
     },
+    "obs_video_saved": {
+        "id": "Resolusi {label} disimpan ke basic.ini OBS ({profiles})",
+        "en": "Resolution {label} saved to OBS basic.ini ({profiles})",
+    },
+    "obs_video_missing": {
+        "id": "File basic.ini profil OBS tidak ditemukan",
+        "en": "OBS profile basic.ini file not found",
+    },
+    "obs_video_error": {
+        "id": "Gagal update resolusi di basic.ini: {err}",
+        "en": "Failed to update resolution in basic.ini: {err}",
+    },
+    "obs_ws_video_updated": {
+        "id": "Resolusi OBS langsung diubah ke {width}x{height} ({res})",
+        "en": "OBS resolution updated live to {width}x{height} ({res})",
+    },
+    "obs_ws_video_rejected": {
+        "id": "OBS menolak ubah resolusi (pastikan belum live/recording): {comment}",
+        "en": "OBS rejected resolution change (ensure output is stopped): {comment}",
+    },
     "empty_word": {
         "id": "Kosong",
         "en": "Empty",
@@ -275,6 +295,26 @@ MESSAGES: dict[str, dict[str, str]] = {
         "id": '[OK] Game diubah menjadi: "{game}" (Topik: Gaming)',
         "en": '[OK] Game updated to: "{game}" (Topic: Gaming)',
     },
+    "edit_res_header": {
+        "id": "PILIH RESOLUSI / RASIO LIVE TIKTOK:",
+        "en": "CHOOSE LIVE STREAM RESOLUTION / ASPECT RATIO:",
+    },
+    "edit_res_opt_1": {
+        "id": "  [1] Portrait 9:16  (1080x1920 - Vertikal HP){marker}",
+        "en": "  [1] Portrait 9:16  (1080x1920 - Vertical Mobile){marker}",
+    },
+    "edit_res_opt_2": {
+        "id": "  [2] Landscape 16:9 (1920x1080 - Widescreen PC){marker}",
+        "en": "  [2] Landscape 16:9 (1920x1080 - Widescreen Desktop){marker}",
+    },
+    "edit_res_input": {
+        "id": ">> Pilih resolusi [1/2]: ",
+        "en": ">> Choose resolution [1/2]: ",
+    },
+    "edit_res_done": {
+        "id": "[OK] Resolusi live diatur ke: {label}",
+        "en": "[OK] Live resolution set to: {label}",
+    },
     "invalid_choice": {
         "id": "[!] Pilihan tidak valid.",
         "en": "[!] Invalid choice.",
@@ -299,6 +339,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "id": "  [3] Nama Game                 : {val}",
         "en": "  [3] Game Name                 : {val}",
     },
+    "edit_menu_label_res": {
+        "id": "  [4] Resolusi Live             : {val}",
+        "en": "  [4] Live Resolution           : {val}",
+    },
     "edit_menu_actions": {
         "id": "  PILIH YANG INGIN DIEDIT:",
         "en": "  SELECT FIELD TO EDIT:",
@@ -316,16 +360,20 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "  [3] Change Game (Roblox, MLBB, Free Fire, etc.)",
     },
     "edit_menu_4": {
-        "id": "  [4] Simpan & Kembali ke Menu Utama",
-        "en": "  [4] Save & Back to Main Menu",
+        "id": "  [4] Ubah Resolusi Live (9:16 Portrait / 16:9 Landscape)",
+        "en": "  [4] Change Live Resolution (9:16 Portrait / 16:9 Landscape)",
+    },
+    "edit_menu_5": {
+        "id": "  [5] Simpan & Kembali ke Menu Utama",
+        "en": "  [5] Save & Back to Main Menu",
     },
     "edit_menu_b": {
         "id": "  [B] Kembali ke Menu Utama (Batal)",
         "en": "  [B] Back to Main Menu",
     },
     "edit_menu_prompt": {
-        "id": ">> Masukkan pilihan [1-4 / B]: ",
-        "en": ">> Enter choice [1-4 / B]: ",
+        "id": ">> Masukkan pilihan [1-5 / B]: ",
+        "en": ">> Enter choice [1-5 / B]: ",
     },
     "edit_menu_saved": {
         "id": "[OK] Pengaturan tersimpan. Kembali ke Menu Utama...",
@@ -354,6 +402,10 @@ MESSAGES: dict[str, dict[str, str]] = {
     "main_label_game": {
         "id": "  Nama Game          : {val}",
         "en": "  Game Name          : {val}",
+    },
+    "main_label_res": {
+        "id": "  Resolusi Live      : {val}",
+        "en": "  Live Resolution    : {val}",
     },
     "main_label_session": {
         "id": "  Status Sesi Login  : {val}",
@@ -392,8 +444,24 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "\nExiting program.",
     },
     "dash_title": {
-        "id": "  OBS STUDIO SIAP LIVE (PORTRAIT 9:16)",
-        "en": "  OBS STUDIO READY TO STREAM (PORTRAIT 9:16)",
+        "id": "  OBS STUDIO SIAP LIVE ({label})",
+        "en": "  OBS STUDIO READY TO STREAM ({label})",
+    },
+    "dash_res_line": {
+        "id": "  Resolusi OBS : {width}x{height} ({res}) [{status}]",
+        "en": "  OBS Video    : {width}x{height} ({res}) [{status}]",
+    },
+    "dash_res_live": {
+        "id": "TERAPKAN REALTIME",
+        "en": "APPLIED LIVE",
+    },
+    "dash_res_file": {
+        "id": "TERSIMPAN DI basic.ini",
+        "en": "SAVED TO basic.ini",
+    },
+    "dash_res_manual": {
+        "id": "CEK SETTINGS > VIDEO OBS",
+        "en": "CHECK OBS SETTINGS > VIDEO",
     },
     "dash_account": {
         "id": "  Akun TikTok  : Sesi Chrome (.tiktok_session)",
@@ -495,6 +563,10 @@ MESSAGES: dict[str, dict[str, str]] = {
         "id": "  * Game          : {val}",
         "en": "  * Game          : {val}",
     },
+    "starting_res": {
+        "id": "  * Resolusi      : {val}",
+        "en": "  * Resolution    : {val}",
+    },
     "fail_header": {
         "id": "\n[GAGAL] {msg}",
         "en": "\n[FAILED] {msg}",
@@ -530,6 +602,10 @@ MESSAGES: dict[str, dict[str, str]] = {
     "cli_login_help": {
         "id": "Buka jendela Chrome sesi lokal untuk login atau ganti akun TikTok.",
         "en": "Open local Chrome session window to log in or switch TikTok account.",
+    },
+    "cli_res_help": {
+        "id": "Pilih rasio resolusi siaran OBS ('9:16' atau '16:9').",
+        "en": "Choose OBS broadcast aspect ratio ('9:16' or '16:9').",
     },
 }
 

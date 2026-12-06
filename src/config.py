@@ -31,7 +31,27 @@ DEFAULT_LIVE_SETTINGS: dict[str, str] = {
     "title": "Live Gaming Stream",
     "topic": "Gaming",
     "game": "Roblox",
+    "resolution": "9:16",
 }
+
+RESOLUTION_PRESETS: dict[str, tuple[int, int, str]] = {
+    "9:16": (1080, 1920, "Portrait 9:16 (1080x1920)"),
+    "16:9": (1920, 1080, "Landscape 16:9 (1920x1080)"),
+}
+
+
+def normalize_resolution(value: str | None) -> str:
+    """Normalisasi nilai rasio live ke '9:16' atau '16:9'."""
+    raw = (value or "").strip().lower()
+    if raw in ("16:9", "19:6", "landscape", "horizontal"):
+        return "16:9"
+    return "9:16"
+
+
+def get_resolution_spec(resolution: str | None) -> tuple[int, int, str]:
+    """Ambil (width, height, label) dari preset resolusi aktif."""
+    norm = normalize_resolution(resolution)
+    return RESOLUTION_PRESETS[norm]
 
 TOPIC_OPTIONS = [
     "Gaming",
@@ -143,6 +163,7 @@ def load_live_settings(settings_file: Path = SETTINGS_FILE) -> dict[str, str]:
             "title": str(data.get("title", DEFAULT_LIVE_SETTINGS["title"])),
             "topic": str(data.get("topic", DEFAULT_LIVE_SETTINGS["topic"])),
             "game": str(data.get("game", DEFAULT_LIVE_SETTINGS["game"])),
+            "resolution": normalize_resolution(str(data.get("resolution", DEFAULT_LIVE_SETTINGS["resolution"]))),
         }
     except Exception:
         return dict(DEFAULT_LIVE_SETTINGS)

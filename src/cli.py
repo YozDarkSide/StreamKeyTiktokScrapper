@@ -16,7 +16,9 @@ from .config import (
     SETTINGS_FILE,
     TOPIC_OPTIONS,
     configure_console_utf8,
+    get_resolution_spec,
     load_live_settings,
+    normalize_resolution,
     save_live_settings,
     set_clipboard,
 )
@@ -170,9 +172,35 @@ def _prompt_select_game(settings: dict[str, str]) -> None:
     print(tr("edit_game_done", game=settings["game"]))
 
 
+def _prompt_select_resolution(settings: dict[str, str]) -> None:
+    current = normalize_resolution(settings.get("resolution"))
+    print("\n" + "-" * 72)
+    print(tr("edit_res_header"))
+    print(tr("edit_res_opt_1", marker=tr("marker_active") if current == "9:16" else ""))
+    print(tr("edit_res_opt_2", marker=tr("marker_active") if current == "16:9" else ""))
+
+    try:
+        choice = input(tr("edit_res_input")).strip()
+    except (KeyboardInterrupt, EOFError):
+        return
+
+    if choice == "1":
+        settings["resolution"] = "9:16"
+    elif choice == "2":
+        settings["resolution"] = "16:9"
+    else:
+        print(tr("invalid_choice"))
+        return
+
+    save_live_settings(settings)
+    _, _, label = get_resolution_spec(settings["resolution"])
+    print(tr("edit_res_done", label=label))
+
+
 def edit_info_menu(settings: dict[str, str]) -> None:
-    """Menu interaktif untuk mengubah judul, topik, dan game siaran."""
+    """Menu interaktif untuk mengubah judul, topik, game, dan resolusi siaran."""
     while True:
+        _, _, res_label = get_resolution_spec(settings.get("resolution"))
         print("\n" + "=" * 72)
         print(tr("edit_menu_title"))
         print("=" * 72)
@@ -180,12 +208,14 @@ def edit_info_menu(settings: dict[str, str]) -> None:
         print(tr("edit_menu_label_title", val=settings.get("title")))
         print(tr("edit_menu_label_topic", val=settings.get("topic")))
         print(tr("edit_menu_label_game", val=settings.get("game")))
+        print(tr("edit_menu_label_res", val=res_label))
         print("-" * 72)
         print(tr("edit_menu_actions"))
         print(tr("edit_menu_1"))
         print(tr("edit_menu_2"))
         print(tr("edit_menu_3"))
         print(tr("edit_menu_4"))
+        print(tr("edit_menu_5"))
         print(tr("edit_menu_b"))
         print("=" * 72)
 
@@ -200,7 +230,9 @@ def edit_info_menu(settings: dict[str, str]) -> None:
             _prompt_select_topic(settings)
         elif choice == "3":
             _prompt_select_game(settings)
-        elif choice.lower() in ("4", "b", "q", ""):
+        elif choice == "4":
+            _prompt_select_resolution(settings)
+        elif choice.lower() in ("5", "b", "q", ""):
             save_live_settings(settings)
             print(tr("edit_menu_saved"))
             break
@@ -211,8 +243,9 @@ def _prompt_main_menu(settings: dict[str, str]) -> bool:
         session_status = (
             tr("session_saved") if has_saved_tiktok_profile() else tr("session_unlogged")
         )
+        _, _, res_label = get_resolution_spec(settings.get("resolution"))
         print("\n" + "=" * 72)
-        print("  TIKTOK TO OBS AUTO-SYNC (9:16 VERTICAL)")
+        print("  TIKTOK TO OBS AUTO-SYNC (9:16 & 16:9)")
         print(f"  by {__author__}")
         print("=" * 72)
         print(tr("main_info_header"))
@@ -220,6 +253,7 @@ def _prompt_main_menu(settings: dict[str, str]) -> bool:
         print(tr("main_label_title", val=settings.get("title", "-")))
         print(tr("main_label_topic", val=settings.get("topic", "-")))
         print(tr("main_label_game", val=settings.get("game", "-")))
+        print(tr("main_label_res", val=res_label))
         print(tr("main_label_session", val=session_status))
         print("-" * 72)
         print(tr("main_menu_header"))
@@ -273,8 +307,17 @@ def _print_standby_dashboard(
     obs_res: dict[str, object],
 ) -> None:
     ws_status = tr("dash_ws_ok") if obs_res.get("ws_ok") else tr("dash_ws_file")
+    width, height, res_label = get_resolution_spec(settings.get("resolution"))
+    norm_res = normalize_resolution(settings.get("resolution"))
+    if obs_res.get("video_ws_ok"):
+        res_status = tr("dash_res_live")
+    elif not obs_res.get("ws_ok") and obs_res.get("video_file_ok"):
+        res_status = tr("dash_res_file")
+    else:
+        res_status = tr("dash_res_manual")
+
     print("\n" + "=" * 72)
-    print(tr("dash_title"))
+    print(tr("dash_title", label=res_label.upper()))
     print("=" * 72)
     print(tr("dash_account"))
     print(tr("dash_info_title", val=settings.get("title")))
@@ -282,6 +325,7 @@ def _print_standby_dashboard(
     print(tr("dash_rtmp", val=server_url))
     print(tr("dash_key_attached", val=stream_key[:38]))
     print(tr("dash_obs_status", val=ws_status))
+    print(tr("dash_res_line", width=width, height=height, res=norm_res, status=res_status))
     print(tr("dash_keyframe"))
     print(tr("dash_auto_end"))
     print("-" * 72)
@@ -347,6 +391,13 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help=tr("cli_login_help"),
     )
+    parser.add_argument(
+        "--resolution",
+        "--res",
+        choices=["9:16", "16:9", "19:6"],
+        default=None,
+        help=tr("cli_res_help"),
+    )
     return parser.parse_args(argv)
 
 
@@ -357,6 +408,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         set_active_lang(settings["language"])
 
     args = parse_args(argv)
+    if args.resolution:
+        settings["resolution"] = normalize_resolution(args.resolution)
 
     if not args.auto_start and not prompt_initial_language(settings):
         return 0
@@ -367,11 +420,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args.auto_start and not _prompt_main_menu(settings):
         return 0
 
+    _, _, res_label = get_resolution_spec(settings.get("resolution"))
     print("\n" + "=" * 72)
     print(tr("starting_header"))
     print(tr("starting_title", val=settings.get("title")))
     print(tr("starting_topic", val=settings.get("topic")))
     print(tr("starting_game", val=settings.get("game")))
+    print(tr("starting_res", val=res_label))
     print("=" * 72)
 
     cdp, server_url, stream_key, msg = init_tiktok_live_session(settings)
@@ -389,8 +444,18 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         print(tr("step_apply_obs"))
-        obs_res = apply_to_obs(server_url, stream_key)
+        obs_res = apply_to_obs(
+            server_url,
+            stream_key,
+            resolution=settings.get("resolution", "9:16"),
+        )
         print(f"[OK] {obs_res['ws_msg'] if obs_res['ws_ok'] else obs_res['file_msg']}")
+        if obs_res["video_ws_ok"]:
+            print(f"[OK] {obs_res['video_ws_msg']}")
+        elif not obs_res["ws_ok"] and obs_res["video_file_ok"]:
+            print(f"[OK] {obs_res['video_file_msg']}")
+        else:
+            print(f"[!] {obs_res['video_ws_msg']}")
 
         _save_stream_cache(server_url, stream_key)
         set_clipboard(stream_key)
